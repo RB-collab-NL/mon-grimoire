@@ -18,7 +18,8 @@ h1{font-size:1.25rem;margin:0 0 4px}
 h2{font-size:1rem;margin:0 0 10px}
 .mu{color:var(--mu);font-size:.85rem}
 nav{display:flex;gap:6px;margin-top:10px}
-nav button{flex:1}
+nav button{flex:1;padding:9px 2px;font-size:.9rem}
+button:disabled{opacity:.55}
 button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:9px 11px;min-width:0}
 button{cursor:pointer}
 button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
@@ -49,6 +50,15 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .dtop{display:flex;gap:12px;margin-bottom:12px}
 .dtop img,.dtop .ph{width:84px;height:117px;border-radius:6px;flex:none;cursor:default;background:var(--bd)}
 .dtop h2{overflow-wrap:anywhere}
+.setbtn{display:block;width:100%;text-align:left;margin-top:6px}
+#setQ{width:100%}
+.brow{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px;margin-bottom:6px;display:grid;grid-template-columns:46px minmax(0,1fr);gap:6px 10px;content-visibility:auto;contain-intrinsic-size:auto 120px}
+.brow.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.brow img,.brow .ph{width:46px;height:64px;border-radius:4px;background:var(--bd);cursor:zoom-in}
+.brow .i{overflow-wrap:anywhere}
+.brow .steps{grid-column:1/-1;display:flex;gap:16px;flex-wrap:wrap}
+#bBar{position:sticky;bottom:8px;z-index:2;display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-top:8px;box-shadow:0 2px 10px #0003}
+#bBar span{flex:1;font-size:.9rem}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -58,6 +68,7 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
   <div class="mu" id="stats">Chargement…</div>
   <nav>
     <button data-tab="add" class="on">Ajouter</button>
+    <button data-tab="bulk">Extension</button>
     <button data-tab="col">Collection</button>
     <button data-tab="save">Sauvegarde</button>
   </nav>
@@ -88,6 +99,38 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
     <div id="results" class="grid"></div>
     <button type="button" id="more" hidden>Voir plus</button>
   </form>
+</section>
+
+<section id="bulk" hidden>
+  <div class="box" id="bPick">
+    <h2>Ajout par extension</h2>
+    <p class="mu">Choisis une extension, puis note tes cartes par numéro comme dans la saisie rapide, ou touche + sur les cartes.</p>
+    <button type="button" id="bResume" class="p" hidden></button>
+    <input id="setQ" placeholder="Nom ou code de l'extension (ex. Dominaria, DMU)" autocomplete="off">
+    <div id="setList"></div>
+  </div>
+  <div id="bWork" hidden>
+    <div class="box">
+      <div class="row"><h2 id="bTitle" class="g" style="margin:0"></h2><button type="button" id="bChange">Changer d'extension</button></div>
+      <div class="row">
+        <select id="bLang" class="g" aria-label="Langue de tes cartes"></select>
+        <select id="bCond" class="g" aria-label="État"><option value="MT">Mint</option><option value="NM" selected>Near Mint</option><option value="EX">Excellent</option><option value="GD">Good</option><option value="LP">Light Played</option><option value="PL">Played</option><option value="PO">Poor</option></select>
+      </div>
+      <form id="bForm"><div class="row">
+        <input id="bNum" class="g" placeholder="Numéro (ex. 107 x2 f)" autocomplete="off" autocapitalize="off"><button class="p">Noter</button>
+      </div></form>
+      <p class="mu">« 107 » = 1 carte · « 107 x3 » = 3 cartes · « 107 f » = foil · « 107 en » = en anglais (aussi fr, de, es, it, pt, ja). Les cartes notées ne sont ajoutées qu'au bouton du bas.</p>
+      <div id="bLog" class="mu" aria-live="polite"></div>
+    </div>
+    <div class="box">
+      <div class="row"><select id="bSort" class="g" aria-label="Tri"><option value="num">Tri : numéro</option><option value="price">Tri : prix</option></select><button type="button" id="bDir">↑ Croissant</button></div>
+      <label class="mu"><input type="checkbox" id="bOnly"> Voir seulement ma sélection</label>
+      <div id="bCount" class="mu"></div>
+      <div id="bMsg" class="mu" style="white-space:pre-line"></div>
+    </div>
+    <div id="bList"></div>
+    <div id="bBar"><span id="bSum">Aucune carte sélectionnée</span><button id="bCommit" class="p" disabled>Ajouter à ma collection</button></div>
+  </div>
 </section>
 
 <section id="col" hidden>
@@ -190,9 +233,9 @@ const imgOf=(c,size)=>(c.image_uris||face(c).image_uris||{})[size]||"";
 const printed=c=>c.printed_name||(c.card_faces&&c.card_faces.map(f=>f.printed_name).filter(Boolean).join(" // "))||c.name;
 const num=v=>v==null||v===""?null:Number(v);
 
-async function addCard(c,qty,foil,cond){
-  let en=c;
-  if(c.lang!=="en"){try{en=await api(cardUrl(c.set,c.collector_number))||c}catch(_){}}
+async function addCard(c,qty,foil,cond,enCard){
+  let en=enCard||c;
+  if(!enCard&&c.lang!=="en"){try{en=await api(cardUrl(c.set,c.collector_number))||c}catch(_){}}
   if(c.finishes&&!c.finishes.includes("nonfoil"))foil=true;
   const id=[c.id,foil?1:0,cond].join("|");
   const old=col.get(id);
@@ -258,7 +301,7 @@ $("#moreList").onclick=()=>{shown+=60;renderList()};
 for(const id of ["fText","fColor","fType","fRar","fSet","sort"])$("#"+id).addEventListener("input",()=>{shown=60;renderList()});
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
-  for(const id of ["add","col","save"])$("#"+id).hidden=id!==b.dataset.tab;
+  for(const id of ["add","bulk","col","save"])$("#"+id).hidden=id!==b.dataset.tab;
   refresh();
 });
 
@@ -361,6 +404,236 @@ $("#dForm").onsubmit=async ev=>{
     toast(`${qty} × ${e.printed} ajoutée(s)`,"Annuler",()=>remove(e.id,qty));
   }catch(err){msg.textContent="Ajout impossible : "+err.message;ok.disabled=false}
 };
+
+/* Ajout par extension */
+const RAR={common:"commune",uncommon:"inhabituelle",rare:"rare",mythic:"mythique",special:"spéciale",bonus:"bonus"};
+const B={set:null,tok:0,busy:false,sort:"num",dir:1,cards:[],byNum:new Map(),byId:new Map(),sel:new Map(),rows:new Map()};
+const S_KEY="grimoire.sets",D_KEY="grimoire.draft";
+let setsCache=null,setsNo=0;
+function ls(k,v){
+  try{
+    if(v===undefined){const s=localStorage.getItem(k);return s?JSON.parse(s):null}
+    if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));
+  }catch(_){}
+  return null;
+}
+async function loadSets(){
+  if(setsCache)return setsCache;
+  const c=ls(S_KEY);
+  if(c&&Array.isArray(c.d)&&Date.now()-c.t<6048e5)return setsCache=c.d;
+  const r=await api(API+"/sets");
+  if(!r)throw new Error("liste des extensions indisponible");
+  const d=r.data.filter(s=>!s.digital).map(s=>({code:s.code,name:s.name,date:s.released_at||"",n:s.card_count||0}));
+  ls(S_KEY,{t:Date.now(),d});
+  return setsCache=d;
+}
+async function showSets(){
+  const mine=++setsNo,box=$("#setList"),q=norm($("#setQ").value.trim());
+  if(!setsCache)box.textContent="Chargement…";
+  let sets;
+  try{sets=await loadSets()}catch(err){if(mine===setsNo)box.textContent="Chargement impossible : "+err.message;return}
+  if(mine!==setsNo)return;
+  const list=sets.filter(s=>!q||s.code===q||s.code.startsWith(q)||norm(s.name).includes(q))
+    .sort((a,b)=>(b.code===q)-(a.code===q)||b.date.localeCompare(a.date)).slice(0,25);
+  box.replaceChildren(...(list.length?list.map(s=>el("button",{type:"button",className:"setbtn",onclick:()=>openSet(s)},s.name,
+    el("div",{className:"mu",textContent:`${s.code.toUpperCase()} · ${s.date.slice(0,4)} · ${s.n} cartes`}))):[el("p",{className:"mu",textContent:"Aucune extension trouvée."})]));
+}
+$("#setQ").addEventListener("input",showSets);
+$("#bLang").replaceChildren(...Object.entries(LANGS).map(([k,v])=>new Option(v,k)));
+
+function checkDraft(){
+  const d=ls(D_KEY),b=$("#bResume");
+  if(d&&d.set&&typeof d.set.code==="string"&&typeof d.set.name==="string"&&Array.isArray(d.rows)&&d.rows.length){
+    b.textContent=`Reprendre ma sélection : ${d.set.name} (${d.rows.length} réf.)`;b.hidden=false;b.onclick=()=>openSet(d.set,d);
+  }else b.hidden=true;
+}
+function save(){
+  clearTimeout(save.t);
+  save.t=setTimeout(()=>{
+    if(!B.set)return;
+    if(!B.sel.size)return ls(D_KEY,null);
+    ls(D_KEY,{set:B.set,lang:$("#bLang").value,cond:$("#bCond").value,rows:[...B.sel].map(([id,s])=>[id,s.n,s.f,s.lang])});
+  },300);
+}
+$("#bLang").onchange=$("#bCond").onchange=save;
+
+function buildRow(c){
+  const fin=c.finishes&&c.finishes.length?c.finishes:["nonfoil"];
+  const hasN=fin.includes("nonfoil"),hasF=fin.includes("foil")||fin.includes("etched"),p=c.prices||{};
+  const eur=num(p.eur),ef=num(p.eur_foil||p.eur_etched);
+  const pt=[eur!=null?euro(eur):"",ef!=null?"foil "+euro(ef):""].filter(Boolean).join(" · ")||"prix inconnu";
+  const row={el:null,vn:null,vf:null,note:el("div",{className:"mu"}),owned:0};
+  const steps=el("div",{className:"steps"});
+  const mk=(label,kind)=>{
+    const v=el("b",{textContent:"0"});
+    steps.append(el("div",{className:"q"},el("span",{className:"mu",textContent:label}),
+      el("button",{type:"button",textContent:"−",ariaLabel:"Retirer "+label,onclick:()=>bump(c,kind,-1)}),v,
+      el("button",{type:"button",textContent:"+",ariaLabel:"Ajouter "+label,onclick:()=>bump(c,kind,1)})));
+    return v;
+  };
+  if(hasN)row.vn=mk("Normal","n");
+  if(hasF)row.vf=mk("Foil","f");
+  row.el=el("div",{className:"brow"},picture(imgOf(c,"small"),imgOf(c,"normal")),
+    el("div",{className:"i"},el("div",{textContent:c.name}),
+      el("div",{className:"mu",textContent:`#${c.collector_number} · ${RAR[c.rarity]||c.rarity} · ${pt}${hasN?"":" · foil uniquement"}`}),row.note),steps);
+  return row;
+}
+function paint(c){
+  const r=B.rows.get(c.id);if(!r)return;
+  const s=B.sel.get(c.id)||{n:0,f:0,lang:""};
+  if(r.vn)r.vn.textContent=s.n;
+  if(r.vf)r.vf.textContent=s.f;
+  r.el.classList.toggle("on",s.n+s.f>0);
+  r.note.textContent=[r.owned?`Déjà possédée : ${r.owned}`:"",s.lang?`langue : ${LANGS[s.lang]}`:""].filter(Boolean).join(" · ");
+}
+function updateOwned(){
+  const m=new Map();
+  for(const e of col.values())if(B.set&&e.set===B.set.code)m.set(e.cn,(m.get(e.cn)||0)+e.qty);
+  for(const c of B.cards){B.rows.get(c.id).owned=m.get(c.collector_number)||0;paint(c)}
+}
+function summary(){
+  let tot=0,foil=0;
+  for(const s of B.sel.values()){tot+=s.n+s.f;foil+=s.f}
+  $("#bSum").textContent=tot?`${tot} carte(s) · ${B.sel.size} réf. · dont ${foil} foil`:"Aucune carte sélectionnée";
+  $("#bCommit").disabled=!tot||B.busy;
+}
+function bump(c,kind,d,lang){
+  let s=B.sel.get(c.id);
+  if(!s){if(d<0)return;s={n:0,f:0,lang:""};B.sel.set(c.id,s)}
+  s[kind]=Math.max(0,s[kind]+d);
+  if(lang)s.lang=lang;
+  if(!s.n&&!s.f)B.sel.delete(c.id);
+  paint(c);summary();save();
+  if($("#bOnly").checked)renderB();
+}
+function renderB(){
+  if(!B.set)return;
+  const only=$("#bOnly").checked;
+  const pv=c=>{const p=c.prices||{};return num(p.eur)??num(p.eur_foil)??num(p.eur_etched)};
+  const cmp=(a,b)=>a.collector_number.localeCompare(b.collector_number,undefined,{numeric:true});
+  const list=B.cards.filter(c=>!only||B.sel.has(c.id)).sort((a,b)=>{
+    if(B.sort==="price"){
+      const x=pv(a),y=pv(b);
+      if(x==null||y==null)return x==null&&y==null?cmp(a,b):x==null?1:-1;
+      return (x-y)*B.dir||cmp(a,b);
+    }
+    return cmp(a,b)*B.dir;
+  });
+  $("#bList").replaceChildren(...list.map(c=>B.rows.get(c.id).el));
+  $("#bCount").textContent=`${list.length} carte(s) affichée(s) sur ${B.cards.length}`;
+  $("#bDir").textContent=B.dir>0?"↑ Croissant":"↓ Décroissant";
+}
+async function openSet(s,draft){
+  const tok=++B.tok;
+  Object.assign(B,{set:s,cards:[],byNum:new Map(),byId:new Map(),sel:new Map(),rows:new Map()});
+  $("#bPick").hidden=true;$("#bWork").hidden=false;
+  $("#bTitle").textContent=`${s.name} (${s.code.toUpperCase()})`;
+  $("#bList").replaceChildren();$("#bLog").textContent="";$("#bCount").textContent="";$("#bMsg").textContent="Chargement des cartes…";
+  if(draft){
+    if(LANGS[draft.lang])$("#bLang").value=draft.lang;
+    if([...$("#bCond").options].some(o=>o.value===draft.cond))$("#bCond").value=draft.cond;
+  }
+  summary();
+  const cards=[];
+  try{
+    let url=`${API}/cards/search?q=${encodeURIComponent("set:"+s.code)}&unique=prints&order=set&include_extras=true&include_variations=true`;
+    while(url){
+      const r=await api(url);
+      if(tok!==B.tok)return;
+      if(!r)break;
+      cards.push(...r.data);
+      $("#bMsg").textContent=`Chargement des cartes… ${cards.length} / ${r.total_cards}`;
+      url=r.has_more?r.next_page:null;
+    }
+  }catch(err){if(tok===B.tok)$("#bMsg").textContent="Chargement impossible : "+err.message+"\nChange d'extension puis réessaie.";return}
+  if(!cards.length){$("#bMsg").textContent="Aucune carte trouvée pour cette extension.";return}
+  B.cards=cards;
+  for(const c of cards){
+    B.byId.set(c.id,c);
+    const k=c.collector_number.toLowerCase();
+    if(!B.byNum.has(k))B.byNum.set(k,c);
+    B.rows.set(c.id,buildRow(c));
+  }
+  if(draft)for(const [id,n,f,lang] of draft.rows){
+    if(B.byId.has(id)&&(n>0||f>0))B.sel.set(id,{n:Math.max(0,n|0),f:Math.max(0,f|0),lang:LANGS[lang]?lang:""});
+  }
+  $("#bMsg").textContent="";
+  updateOwned();summary();renderB();
+}
+$("#bSort").onchange=e=>{B.sort=e.target.value;renderB()};
+$("#bDir").onclick=()=>{B.dir*=-1;renderB()};
+$("#bOnly").onchange=renderB;
+$("#bChange").onclick=ev=>{
+  const b=ev.target;
+  if(B.busy)return;
+  if(B.sel.size&&!b.dataset.arm){
+    b.dataset.arm="1";b.textContent="Abandonner la sélection ? Retouche pour confirmer";
+    setTimeout(()=>{delete b.dataset.arm;b.textContent="Changer d'extension"},4000);return;
+  }
+  delete b.dataset.arm;b.textContent="Changer d'extension";
+  B.tok++;B.set=null;B.cards=[];B.sel=new Map();ls(D_KEY,null);
+  $("#bWork").hidden=true;$("#bPick").hidden=false;checkDraft();showSets();
+};
+const bLog=t=>{$("#bLog").textContent=t};
+$("#bForm").onsubmit=ev=>{
+  ev.preventDefault();
+  if(!B.set||!B.cards.length)return;
+  const parts=$("#bNum").value.trim().split(/\s+/).filter(Boolean),n=parts.shift();
+  if(!n)return;
+  let qty=1,foil=false,lang="";
+  for(const p of parts){
+    const m=/^x(\d+)$/i.exec(p);
+    if(m)qty=Math.min(999,Math.max(1,+m[1]));
+    else if(/^f$/i.test(p))foil=true;
+    else if(LANGS[p.toLowerCase()])lang=p.toLowerCase();
+    else{bLog("Option non comprise : "+p);return}
+  }
+  const c=B.byNum.get(n.toLowerCase());
+  if(!c){bLog(`❌ #${n} : numéro absent de cette extension`);return}
+  const fin=c.finishes&&c.finishes.length?c.finishes:["nonfoil"];
+  const hasN=fin.includes("nonfoil"),hasF=fin.includes("foil")||fin.includes("etched");
+  if(foil&&!hasF){bLog(`❌ #${n} ${c.name} : pas de version foil`);return}
+  bump(c,foil||!hasN?"f":"n",qty,lang);
+  const s=B.sel.get(c.id);
+  bLog(`✅ #${c.collector_number} ${c.name} : ${s.n} normale(s), ${s.f} foil`+(!foil&&!hasN?" (foil uniquement)":""));
+  $("#bNum").value="";$("#bNum").focus();
+};
+$("#bCommit").onclick=async()=>{
+  if(B.busy||!B.sel.size)return;
+  B.busy=true;$("#bCommit").disabled=true;
+  const lang0=$("#bLang").value,cond=$("#bCond").value,items=[...B.sel],added=[],fallbacks=[],fails=[];
+  let done=0,total=0,i=0;
+  for(const [id,s] of items){
+    const c=B.byId.get(id);
+    $("#bSum").textContent=`Ajout… ${++i} / ${items.length}`;
+    const lang=s.lang||lang0;
+    try{
+      let card=c;
+      if(lang!=="en"){
+        card=await api(cardUrl(c.set,c.collector_number,lang));
+        if(!card){card=c;fallbacks.push(`#${c.collector_number} ${c.name}`)}
+      }
+      for(const [foil,qty] of [[false,s.n],[true,s.f]])if(qty>0){
+        const e=await addCard(card,qty,foil,cond,c);
+        added.push({id:e.id,qty});total+=qty;
+      }
+      B.sel.delete(id);done++;paint(c);
+    }catch(err){fails.push(`#${c.collector_number} ${c.name} : ${err.message}`)}
+  }
+  B.busy=false;
+  updateOwned();summary();save();renderB();
+  $("#bMsg").textContent=[
+    total?`✅ ${total} carte(s) ajoutée(s) (${done} référence(s)).`:"",
+    fallbacks.length?`Ajoutées en anglais, version ${LANGS[lang0]||lang0} introuvable : ${fallbacks.join(", ")}`:"",
+    fails.length?`⚠️ Non ajoutées (toujours sélectionnées, réessaie) :\n${fails.join("\n")}`:""
+  ].filter(Boolean).join("\n");
+  if(added.length)toast(`${total} carte(s) ajoutée(s)`,"Annuler",()=>{for(const a of added)remove(a.id,a.qty);updateOwned()});
+};
+document.querySelector("[data-tab=bulk]").addEventListener("click",()=>{
+  if(B.set&&B.cards.length)updateOwned();
+  else if(!B.set)showSets();
+});
+checkDraft();
 
 /* Export / import */
 function download(name,text,type){const a=el("a",{href:URL.createObjectURL(new Blob([text],{type})),download:name});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
