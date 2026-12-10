@@ -53,11 +53,11 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .dtop h2{overflow-wrap:anywhere}
 .setbtn{display:block;width:100%;text-align:left;margin-top:6px}
 #setQ{width:100%}
-.brow{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px;margin-bottom:6px;display:grid;grid-template-columns:46px minmax(0,1fr);gap:6px 10px;content-visibility:auto;contain-intrinsic-size:auto 120px}
+.brow{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px 8px;margin-bottom:8px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;content-visibility:auto;contain-intrinsic-size:auto 480px}
 .brow.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
-.brow img,.brow .ph{width:46px;height:64px;border-radius:4px;background:var(--bd);cursor:zoom-in}
-.brow .i{overflow-wrap:anywhere}
-.brow .steps{grid-column:1/-1;display:flex;gap:16px;flex-wrap:wrap}
+.brow img,.brow .ph{width:min(260px,72%);aspect-ratio:488/680;height:auto;border-radius:10px;background:var(--bd);cursor:zoom-in;display:block}
+.brow .i{overflow-wrap:anywhere;width:100%}
+.brow .steps{display:flex;gap:10px 24px;flex-wrap:wrap;justify-content:center}
 #bBar{position:sticky;bottom:8px;z-index:2;display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-top:8px;box-shadow:0 2px 10px #0003}
 #bBar span{flex:1;font-size:.9rem}
 [hidden]{display:none!important}
@@ -529,7 +529,7 @@ function buildRow(c){
   };
   if(hasN)row.vn=mk("Normal","n");
   if(hasF)row.vf=mk("Foil","f");
-  row.el=el("div",{className:"brow"},picture(imgOf(c,"small"),imgOf(c,"normal")),
+  row.el=el("div",{className:"brow"},picture(imgOf(c,"normal")||imgOf(c,"small"),imgOf(c,"large")||imgOf(c,"normal")),
     el("div",{className:"i"},el("div",{textContent:c.name}),
       el("div",{className:"mu",textContent:`#${c.collector_number} · ${RAR[c.rarity]||c.rarity} · ${pt}${hasN?"":" · foil uniquement"}`}),row.note),steps);
   return row;
