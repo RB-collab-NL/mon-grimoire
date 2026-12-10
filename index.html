@@ -39,6 +39,16 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 #toast button{background:#fff;color:#222}
 #zoom{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:9}
 #zoom img{max-width:92%;max-height:92%;border-radius:14px}
+#dlg{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:8}
+#dForm{background:var(--card);border:1px solid var(--bd);border-radius:16px 16px 0 0;padding:16px;width:100%;max-width:520px;max-height:92vh;overflow:auto}
+@media(min-width:600px){#dlg{align-items:center}#dForm{border-radius:16px}}
+#dForm label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--mu)}
+#dForm label.inl{flex-direction:row;align-items:center;gap:8px;font-size:1rem;color:var(--tx)}
+#dForm select,#dForm input{background:var(--bg)}
+#dForm .acts button{flex:1}
+.dtop{display:flex;gap:12px;margin-bottom:12px}
+.dtop img,.dtop .ph{width:84px;height:117px;border-radius:6px;flex:none;cursor:default;background:var(--bd)}
+.dtop h2{overflow-wrap:anywhere}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -54,16 +64,14 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 </header>
 <main>
 <section id="add">
-  <div class="box">
+  <form class="box" id="quick">
+    <h2>Saisie rapide</h2>
+    <p class="mu">Code d'extension et numéro, imprimés en bas à gauche des cartes récentes. Tape le numéro puis Entrée. « 123 x3 » = 3 exemplaires, « 123 f » = foil.</p>
     <div class="row">
       <select id="lang" class="g" aria-label="Langue"><option value="fr">Carte en français</option><option value="en">Carte en anglais</option></select>
       <select id="cond" class="g" aria-label="État"><option value="MT">Mint</option><option value="NM" selected>Near Mint</option><option value="EX">Excellent</option><option value="GD">Good</option><option value="LP">Light Played</option><option value="PL">Played</option><option value="PO">Poor</option></select>
       <label><input type="checkbox" id="foil"> Foil</label>
     </div>
-  </div>
-  <form class="box" id="quick">
-    <h2>Saisie rapide</h2>
-    <p class="mu">Code d'extension et numéro, imprimés en bas à gauche des cartes récentes. Tape le numéro puis Entrée. « 123 x3 » = 3 exemplaires, « 123 f » = foil.</p>
     <div class="row">
       <input id="set" class="g" placeholder="Extension (ex. DMU)" autocapitalize="off" autocomplete="off" required>
       <input id="num" class="g" placeholder="Numéro (ex. 107)" autocomplete="off" required>
@@ -73,8 +81,9 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
   </form>
   <form class="box" id="search">
     <h2>Recherche par nom</h2>
-    <p class="mu">Pour les cartes anciennes sans numéro. Touche la bonne édition pour l'ajouter.</p>
+    <p class="mu">Pour les cartes anciennes sans numéro. Touche la bonne édition : un menu s'ouvre pour choisir la langue, l'état et le foil.</p>
     <div class="row"><input id="term" class="g" placeholder="Nom français ou anglais" required><button class="p">Chercher</button></div>
+    <div class="row"><select id="sLang" class="g" aria-label="Langue de recherche"><option value="fr">Chercher les cartes françaises</option><option value="en">Chercher les cartes anglaises</option></select></div>
     <div id="msg" class="mu"></div>
     <div id="results" class="grid"></div>
     <button type="button" id="more" hidden>Voir plus</button>
@@ -123,6 +132,21 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 </section>
 </main>
 <div id="toast" hidden role="status"><span></span><button hidden></button></div>
+<div id="dlg" hidden>
+  <form id="dForm" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+    <div class="dtop"><div id="dImg"></div><div><h2 id="dTitle"></h2><div class="mu" id="dInfo"></div></div></div>
+    <div class="row">
+      <label class="g">Langue<select id="dLang"></select></label>
+      <label class="g">État<select id="dCond"><option value="MT">Mint</option><option value="NM">Near Mint</option><option value="EX">Excellent</option><option value="GD">Good</option><option value="LP">Light Played</option><option value="PL">Played</option><option value="PO">Poor</option></select></label>
+    </div>
+    <div class="row">
+      <label class="inl"><input type="checkbox" id="dFoil"> Foil</label>
+      <label class="inl">Quantité <input type="number" id="dQty" min="1" max="999" value="1" inputmode="numeric" style="width:5.5em"></label>
+    </div>
+    <div id="dMsg" class="mu" aria-live="polite"></div>
+    <div class="row acts"><button type="button" id="dCancel">Annuler</button><button class="p" id="dOk">Ajouter</button></div>
+  </form>
+</div>
 <div id="zoom" hidden><img alt="Carte agrandie"></div>
 
 <script>
@@ -265,7 +289,7 @@ $("#search").onsubmit=async ev=>{
   ev.preventDefault();
   const words=$("#term").value.replace(/["():]/g," ").trim().split(/\s+/).filter(Boolean);
   if(!words.length)return;
-  const mine=++searchNo,pref=$("#lang").value;
+  const mine=++searchNo,pref=$("#sLang").value;
   found=[];nextPage=null;showResults();$("#msg").textContent="Recherche…";
   const url=l=>`${API}/cards/search?unique=prints&order=released&include_multilingual=true&q=${encodeURIComponent(words.map(w=>`"${w}"`).join(" ")+" lang:"+l+" game:paper")}`;
   try{
@@ -280,11 +304,7 @@ $("#search").onsubmit=async ev=>{
 function showResults(){
   $("#results").replaceChildren(...found.map(c=>{
     const src=imgOf(c,"small");
-    const b=el("button",{type:"button",className:"tile",onclick:async()=>{
-      b.disabled=true;
-      try{const cond=$("#cond").value,e=await addCard(c,1,$("#foil").checked,cond);toast("Ajoutée : "+e.printed,"Annuler",()=>remove(e.id,1))}
-      catch(err){toast("Ajout impossible : "+err.message)}
-      b.disabled=false}});
+    const b=el("button",{type:"button",className:"tile",onclick:()=>openDialog(c)});
     if(src.startsWith("https://"))b.append(el("img",{src,alt:"",loading:"lazy"}));
     b.append(el("div",{textContent:printed(c)}),el("div",{className:"mu",textContent:`${c.set_name} · ${c.lang.toUpperCase()}`}));
     return b;
@@ -296,6 +316,50 @@ $("#more").onclick=async()=>{
   try{const r=await api(url);if(r&&mine===searchNo){found=found.concat(r.data);nextPage=r.has_more?r.next_page:null;showResults()}}
   catch(err){toast(err.message)}
   $("#more").disabled=false;
+};
+
+/* Fenêtre d'ajout (recherche par nom) */
+const LANGS={fr:"Français",en:"Anglais",de:"Allemand",es:"Espagnol",it:"Italien",pt:"Portugais",ja:"Japonais"};
+let dCard=null,lastCond="NM",lastFocus=null;
+function openDialog(c){
+  dCard=c;lastFocus=document.activeElement;
+  const sel=$("#dLang");
+  sel.replaceChildren(...Object.entries(LANGS).map(([k,v])=>new Option(v,k)));
+  if(!LANGS[c.lang])sel.add(new Option(String(c.lang).toUpperCase(),c.lang));
+  sel.value=c.lang;
+  $("#dCond").value=lastCond;
+  const fin=c.finishes&&c.finishes.length?c.finishes:["nonfoil","foil"];
+  const canFoil=fin.some(x=>x!=="nonfoil"),onlyFoil=!fin.includes("nonfoil"),f=$("#dFoil");
+  f.checked=onlyFoil;f.disabled=!canFoil||onlyFoil;
+  $("#dQty").value=1;
+  $("#dMsg").textContent=!canFoil?"Cette carte n'existe pas en foil.":onlyFoil?"Cette carte n'existe qu'en foil.":"";
+  $("#dTitle").textContent=printed(c);
+  $("#dInfo").textContent=`${c.set_name} · ${c.set.toUpperCase()} #${c.collector_number}`;
+  const src=imgOf(c,"small");
+  $("#dImg").replaceChildren(src.startsWith("https://")?el("img",{src,alt:""}):el("div",{className:"ph"}));
+  $("#dOk").disabled=false;$("#dlg").hidden=false;$("#dCond").focus();
+}
+function closeDialog(){$("#dlg").hidden=true;dCard=null;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+$("#dCancel").onclick=closeDialog;
+$("#dlg").addEventListener("click",ev=>{if(ev.target.id==="dlg")closeDialog()});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&!$("#dlg").hidden)closeDialog()});
+$("#dForm").onsubmit=async ev=>{
+  ev.preventDefault();
+  if(!dCard)return;
+  const c=dCard,lang=$("#dLang").value,cond=$("#dCond").value,foil=$("#dFoil").checked;
+  const qty=Math.min(999,Math.max(1,parseInt($("#dQty").value,10)||1)),ok=$("#dOk"),msg=$("#dMsg");
+  ok.disabled=true;msg.textContent="Ajout en cours…";
+  try{
+    let card=c;
+    if(lang!==c.lang){
+      card=await api(cardUrl(c.set,c.collector_number,lang));
+      if(!card){msg.textContent=`Cette édition n'existe pas en ${LANGS[lang]||lang.toUpperCase()} : choisis une autre langue.`;ok.disabled=false;return}
+    }
+    lastCond=cond;
+    const e=await addCard(card,qty,foil,cond);
+    closeDialog();
+    toast(`${qty} × ${e.printed} ajoutée(s)`,"Annuler",()=>remove(e.id,qty));
+  }catch(err){msg.textContent="Ajout impossible : "+err.message;ok.disabled=false}
 };
 
 /* Export / import */
