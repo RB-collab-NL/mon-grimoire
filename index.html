@@ -125,6 +125,7 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
     </div>
     <div class="box">
       <div class="row"><select id="bSort" class="g" aria-label="Tri"><option value="num">Tri : numéro</option><option value="price">Tri : prix</option></select><button type="button" id="bDir">↑ Croissant</button></div>
+      <div class="row"><select id="bRar" class="g" aria-label="Rareté"><option value="">Toutes les raretés</option></select></div>
       <label class="mu"><input type="checkbox" id="bOnly"> Voir seulement ma sélection</label>
       <div id="bCount" class="mu"></div>
       <div id="bMsg" class="mu" style="white-space:pre-line"></div>
@@ -527,7 +528,7 @@ function renderB(){
   const only=$("#bOnly").checked;
   const pv=c=>{const p=c.prices||{};return num(p.eur)??num(p.eur_foil)??num(p.eur_etched)};
   const cmp=(a,b)=>a.collector_number.localeCompare(b.collector_number,undefined,{numeric:true});
-  const list=B.cards.filter(c=>!only||B.sel.has(c.id)).sort((a,b)=>{
+  const list=B.cards.filter(c=>(!only||B.sel.has(c.id))&&(!$("#bRar").value||c.rarity===$("#bRar").value)).sort((a,b)=>{
     if(B.sort==="price"){
       const x=pv(a),y=pv(b);
       if(x==null||y==null)return x==null&&y==null?cmp(a,b):x==null?1:-1;
@@ -573,12 +574,18 @@ async function openSet(s,draft){
   if(draft)for(const [id,n,f,lang] of draft.rows){
     if(B.byId.has(id)&&(n>0||f>0))B.sel.set(id,{n:Math.max(0,n|0),f:Math.max(0,f|0),lang:LANGS[lang]?lang:""});
   }
+  const cnt=new Map();
+  for(const c of cards)cnt.set(c.rarity,(cnt.get(c.rarity)||0)+1);
+  const ord=Object.keys(RAR),keys=[...cnt.keys()].sort((a,b)=>(ord.indexOf(a)+1||99)-(ord.indexOf(b)+1||99));
+  $("#bRar").replaceChildren(new Option(`Toutes les raretés (${cards.length})`,""),
+    ...keys.map(k=>new Option(`${(RAR[k]||String(k)).replace(/^./,m=>m.toUpperCase())} (${cnt.get(k)})`,k)));
   $("#bMsg").textContent="";
   updateOwned();summary();renderB();
 }
 $("#bSort").onchange=e=>{B.sort=e.target.value;renderB()};
 $("#bDir").onclick=()=>{B.dir*=-1;renderB()};
 $("#bOnly").onchange=renderB;
+$("#bRar").onchange=renderB;
 $("#bChange").onclick=ev=>{
   const b=ev.target;
   if(B.busy)return;
