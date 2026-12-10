@@ -67,6 +67,7 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 <header>
   <h1>Mon Grimoire</h1>
   <div class="mu" id="stats">Chargement…</div>
+  <div class="mu" id="syncState"></div>
   <nav>
     <button data-tab="add" class="on">Ajouter</button>
     <button data-tab="bulk">Extension</button>
@@ -151,6 +152,31 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 </section>
 
 <section id="save" hidden>
+  <div class="box" id="acct">
+    <h2>Compte et synchronisation</h2>
+    <form id="aForm" class="acct-out">
+      <p class="mu">Connecte-toi pour retrouver ta collection sur tous tes appareils : les modifications partent toutes seules. Sans compte, l'application reste utilisable, la collection reste alors sur cet appareil.</p>
+      <div class="row"><input id="aMail" class="g" type="email" placeholder="Adresse e-mail" autocomplete="email" autocapitalize="off"></div>
+      <div class="row"><input id="aPass" class="g" type="password" placeholder="Mot de passe (6 caractères minimum)" autocomplete="current-password"></div>
+      <div class="row"><button class="p g">Se connecter</button><button type="button" class="g" id="aUp">Créer un compte</button></div>
+      <button type="button" id="aForgot" class="lnk">Mot de passe oublié</button>
+    </form>
+    <div id="acctIn" hidden>
+      <p style="margin:0 0 10px">Connecté : <b id="aWho"></b></p>
+      <div class="row"><button class="p g" id="aSync" type="button">Synchroniser maintenant</button><button class="g" id="aOut" type="button">Se déconnecter</button></div>
+      <button type="button" id="aDel" class="lnk">Supprimer mon compte</button>
+    </div>
+    <div id="acctAsk" hidden>
+      <p class="mu">Cet appareil contient une collection qui vient d'un autre compte. Que veux-tu en faire ?</p>
+      <div class="row"><button class="p g" id="askMerge" type="button">L'ajouter à ce compte</button><button class="g" id="askReplace" type="button">Repartir de ce compte (efface la copie de cet appareil)</button></div>
+    </div>
+    <form id="acctNew" hidden>
+      <p class="mu">Choisis un nouveau mot de passe.</p>
+      <div class="row"><input id="nPass" class="g" type="password" autocomplete="new-password" placeholder="Nouveau mot de passe"><button class="p">Enregistrer</button></div>
+    </form>
+    <div id="aMsg" class="mu" style="white-space:pre-line" aria-live="polite"></div>
+    <p class="mu">Ton e-mail et tes cartes sont hébergés par Supabase (serveurs à Londres). Toi seul peux lire tes cartes. Tu peux supprimer ton compte et toutes tes données en ligne à tout moment.</p>
+  </div>
   <div class="box">
     <h2>Sauvegarde et transfert PC ↔ mobile</h2>
     <p class="mu">La collection est stockée sur cet appareil, dans ce navigateur. Exporte une sauvegarde régulièrement. Pour la transférer, restaure le fichier sur l'autre appareil.</p>
@@ -216,10 +242,23 @@ const col=new Map();
 let db=null, shown=60, nextPage=null, found=[];
 
 /* Stockage */
-function openDb(){return new Promise((ok,ko)=>{const r=indexedDB.open("grimoire",1);r.onupgradeneeded=()=>r.result.createObjectStore("cards",{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)})}
-function write(fn){return new Promise((ok,ko)=>{if(!db)return ok();const t=db.transaction("cards","readwrite");fn(t.objectStore("cards"));t.oncomplete=ok;t.onerror=t.onabort=()=>{toast("Erreur d'enregistrement : exporte une sauvegarde.");ko(t.error)}})}
-const put=e=>{col.set(e.id,e);return write(s=>s.put(e))};
-const del=id=>{col.delete(id);return write(s=>s.delete(id))};
+function openDb(){return new Promise((ok,ko)=>{const r=indexedDB.open("grimoire",2);r.onupgradeneeded=()=>{const d=r.result;for(const n of ["cards","dead","outbox"])if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:"id"})};r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)})}
+function write(fn){return new Promise((ok,ko)=>{if(!db)return ok();const t=db.transaction(["cards","dead","outbox"],"readwrite");fn(t.objectStore("cards"),t);t.oncomplete=ok;t.onerror=t.onabort=()=>{toast("Erreur d'enregistrement : exporte une sauvegarde.");ko(t.error)}})}
+/* Toute modification locale est datée (upd), notée dans la boîte d'envoi (outbox) et les suppressions laissent une trace (dead) pour la synchronisation */
+const deadM=new Map();
+function commitLocal(puts,dels){
+  const now=Date.now();
+  for(const e of puts){e.upd=now;col.set(e.id,e);deadM.delete(e.id)}
+  for(const id of dels){col.delete(id);deadM.set(id,{id,upd:now})}
+  syncSoon();
+  return write((s,t)=>{
+    const dead=t.objectStore("dead"),out=t.objectStore("outbox");
+    for(const e of puts){s.put(e);dead.delete(e.id);out.put({id:e.id})}
+    for(const id of dels){s.delete(id);dead.put({id,upd:now});out.put({id})}
+  });
+}
+const put=e=>commitLocal([e],[]);
+const del=id=>commitLocal([],[id]);
 
 /* Scryfall, avec respect des limites de débit */
 let chain=Promise.resolve();
@@ -679,9 +718,7 @@ async function moveCopies(id,k,cond,foil){
   if(newId===id)return id;
   const t=col.get(newId)||{...e,id:newId,foil,cond,qty:0};
   const target={...t,qty:t.qty+k},rest=e.qty>k?{...e,qty:e.qty-k}:null;
-  await write(s=>{s.put(target);rest?s.put(rest):s.delete(id)});
-  col.set(newId,target);
-  if(rest)col.set(id,rest);else col.delete(id);
+  await commitLocal(rest?[target,rest]:[target],rest?[]:[id]);
   return newId;
 }
 $("#eCancel").onclick=closeEdit;
@@ -722,7 +759,7 @@ $("#impJson").onchange=async ev=>{
     const d=JSON.parse(await f.text());
     if(d.app!=="grimoire"||!Array.isArray(d.cards)||!d.cards.every(valid))throw 0;
     b.textContent=`Remplacer ma collection par ces ${d.cards.length} référence(s)`;b.hidden=false;
-    b.onclick=async()=>{await write(s=>{s.clear();d.cards.forEach(e=>s.put(e))});col.clear();d.cards.forEach(e=>col.set(e.id,e));b.hidden=true;ev.target.value="";refresh();toast("Sauvegarde restaurée")};
+    b.onclick=async()=>{const keep=new Set(d.cards.map(e=>e.id));await commitLocal(d.cards,[...col.keys()].filter(id=>!keep.has(id)));b.hidden=true;ev.target.value="";refresh();toast("Sauvegarde restaurée")};
   }catch(_){toast("Ce fichier n'est pas une sauvegarde valide.")}
 };
 function parseCsv(text){
@@ -773,10 +810,249 @@ $("#prices").onclick=async ev=>{
   btn.disabled=false;refresh();
 };
 
-(async()=>{
-  try{db=await openDb();await new Promise((ok,ko)=>{const r=db.transaction("cards").objectStore("cards").getAll();r.onsuccess=()=>{r.result.forEach(e=>col.set(e.id,e));ok()};r.onerror=()=>ko(r.error)})}
-  catch(_){db=null;alert("Ce navigateur ne permet pas d'enregistrer la collection. Essaie Chrome ou Firefox, hors navigation privée.")}
+/* Compte et synchronisation (Supabase) : appels directs à l'API, sans bibliothèque, pour que l'appli démarre aussi hors connexion */
+const SB="https://evddslqrmixebuurmlni.supabase.co",SBKEY="sb_publishable_BJrhCdSjdnH73v7BGLFtLw_bJ0_2SZl";
+const SES_KEY="grimoire.session",LAST_KEY="grimoire.lastUser",pullKey=u=>"grimoire.pull."+u;
+const AUTH_ERR={invalid_credentials:"E-mail ou mot de passe incorrect.",email_not_confirmed:"E-mail pas encore confirmé : clique sur le lien reçu par e-mail.",
+  user_already_exists:"Un compte existe déjà avec cet e-mail : connecte-toi.",weak_password:"Mot de passe trop faible (6 caractères minimum).",
+  over_email_send_rate_limit:"Trop d'e-mails envoyés pour le moment, réessaie plus tard.",over_request_rate_limit:"Trop de tentatives, réessaie dans quelques minutes.",
+  email_address_not_authorized:"Cette adresse ne peut pas encore recevoir d'e-mail : le service d'envoi est limité pendant les tests.",
+  signup_disabled:"La création de compte est désactivée.",validation_failed:"Adresse e-mail invalide.",same_password:"Choisis un mot de passe différent de l'ancien."};
+let ses=ls(SES_KEY),syncBusy=false,syncAgain=false,syncTimer=null,lastSyncAt=null,askPending=false,recovering=false;
+if(ses&&!(ses.uid&&ses.access&&ses.refresh))ses=null;
+const aMsg=t=>{$("#aMsg").textContent=t||""};
+const netErr=err=>err instanceof TypeError;
+
+async function authApi(path,{method="POST",body,token}={}){
+  const r=await fetch(SB+"/auth/v1"+path,{method,headers:{apikey:SBKEY,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:body?JSON.stringify(body):undefined});
+  const txt=await r.text();let j={};try{j=txt?JSON.parse(txt):{}}catch(_){}
+  if(!r.ok){const code=j.error_code||(typeof j.code==="string"?j.code:"");throw Object.assign(new Error(AUTH_ERR[code]||j.msg||j.error_description||j.message||("Erreur "+r.status)),{status:r.status,code})}
+  return j;
+}
+function setSes(j,user){
+  const u=user||j.user;
+  ses={access:j.access_token,refresh:j.refresh_token,exp:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:u.id,mail:u.email};
+  ls(SES_KEY,ses);
+}
+async function getToken(){
+  if(!ses)throw new Error("Non connecté");
+  if(ses.exp-60>Date.now()/1000)return ses.access;
+  try{const j=await authApi("/token?grant_type=refresh_token",{body:{refresh_token:ses.refresh}});setSes(j,j.user||{id:ses.uid,email:ses.mail})}
+  catch(err){if(err.status===400||err.status===401||err.status===403)signOutLocal("Session expirée : reconnecte-toi.");throw err}
+  return ses.access;
+}
+async function sbRest(path,opt={},retry=true){
+  const t=await getToken();
+  const r=await fetch(SB+"/rest/v1"+path,{...opt,headers:{apikey:SBKEY,Authorization:"Bearer "+t,"Content-Type":"application/json",...opt.headers}});
+  const txt=await r.text();
+  if(r.status===401&&retry&&ses){ses.exp=0;return sbRest(path,opt,false)}
+  if(!r.ok){let m="";try{m=JSON.parse(txt).message}catch(_){}throw Object.assign(new Error(m||("Erreur serveur "+r.status)),{status:r.status})}
+  try{return txt?JSON.parse(txt):null}catch(_){return null}
+}
+function setSyncState(kind,detail){
+  const hhmm=lastSyncAt?" à "+lastSyncAt.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"";
+  $("#syncState").textContent={off:"☁️ Non connecté",busy:"☁️ Synchronisation…",ok:"☁️ Synchronisé"+hhmm,
+    offline:"☁️ Hors connexion : modifications gardées sur l'appareil",ask:"☁️ Un choix t'attend dans l'onglet Sauvegarde",err:"☁️ Erreur : "+(detail||"")}[kind]||"";
+}
+function renderAcct(){
+  $("#aForm").hidden=!!ses||recovering;
+  $("#acctIn").hidden=!ses||askPending||recovering;
+  $("#acctAsk").hidden=!askPending;
+  $("#acctNew").hidden=!recovering;
+  if(ses)$("#aWho").textContent=ses.mail||"";
+  if(!ses)setSyncState("off");else if(askPending)setSyncState("ask");
+}
+function signOutLocal(msg){
+  ses=null;ls(SES_KEY,null);askPending=false;recovering=false;clearTimeout(syncTimer);
+  renderAcct();if(msg)aMsg(msg);
+}
+
+/* Données locales : ce qui est envoyé / reçu */
+const idbKeys=name=>new Promise((ok,ko)=>{if(!db)return ok([]);const r=db.transaction(name).objectStore(name).getAllKeys();r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
+async function wipeLocal(){
+  col.clear();deadM.clear();
+  await write((s,t)=>{s.clear();t.objectStore("dead").clear();t.objectStore("outbox").clear()});
   refresh();
+}
+async function markAllDirty(){
+  const now=Date.now();
+  for(const e of col.values())if(!e.upd)e.upd=e.added||now;
+  await write((s,t)=>{const out=t.objectStore("outbox");for(const e of col.values()){s.put(e);out.put({id:e.id})}for(const d of deadM.values())out.put({id:d.id})});
+}
+async function applyRemote(rows){
+  const puts=[],dels=[];
+  for(const r of rows){
+    const loc=col.get(r.id),dd=deadM.get(r.id),lu=loc?(loc.upd||0):dd?dd.upd:-1;
+    if(!(r.upd>lu))continue;
+    if(r.deleted)dels.push(r);
+    else if(valid(r.data)&&r.data.id===r.id)puts.push(r);
+  }
+  if(!puts.length&&!dels.length)return 0;
+  for(const r of puts){col.set(r.id,{...r.data,upd:r.upd});deadM.delete(r.id)}
+  for(const r of dels){col.delete(r.id);deadM.set(r.id,{id:r.id,upd:r.upd})}
+  await write((s,t)=>{
+    const dead=t.objectStore("dead"),out=t.objectStore("outbox");
+    for(const r of puts){s.put(col.get(r.id));dead.delete(r.id);out.delete(r.id)}
+    for(const r of dels){s.delete(r.id);dead.put({id:r.id,upd:r.upd});out.delete(r.id)}
+  });
+  return puts.length+dels.length;
+}
+async function pullSync(uid){
+  const key=pullKey(uid),since=ls(key);
+  let q="/collection?select=id,data,upd,deleted,synced_at&order=synced_at.asc,id.asc&limit=1000",maxAt=since,off=0,applied=0;
+  if(since)q+="&synced_at=gt."+encodeURIComponent(new Date(Date.parse(since)-120000).toISOString());
+  for(;;){
+    const rows=(await sbRest(q+"&offset="+off))||[];
+    if(!ses||ses.uid!==uid)throw new Error("Compte changé");
+    applied+=await applyRemote(rows);
+    for(const r of rows)if(!maxAt||r.synced_at>maxAt)maxAt=r.synced_at;
+    if(rows.length<1000)break;
+    off+=1000;
+  }
+  if(maxAt)ls(key,maxAt);
+  if(applied){refresh();if(B.set&&B.cards.length)updateOwned()}
+}
+async function pushSync(){
+  const ids=await idbKeys("outbox");
+  for(let i=0;i<ids.length;i+=200){
+    const rows=[],sent=new Map();
+    for(const id of ids.slice(i,i+200)){
+      const e=col.get(id),d=deadM.get(id);
+      if(e){rows.push({id,data:e,upd:e.upd||1,deleted:false});sent.set(id,e.upd)}
+      else if(d){rows.push({id,data:null,upd:d.upd,deleted:true});sent.set(id,d.upd)}
+      else sent.set(id,null);
+    }
+    if(rows.length)await sbRest("/collection?on_conflict=user_id,id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(rows)});
+    await write((s,t)=>{
+      const out=t.objectStore("outbox");
+      for(const [id,u] of sent){const e=col.get(id),d=deadM.get(id);if((e?e.upd:d?d.upd:null)===u)out.delete(id)}
+    });
+  }
+}
+function syncSoon(){if(!ses||askPending||recovering)return;clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,2500)}
+async function syncNow(){
+  if(!ses||askPending||recovering)return;
+  if(syncBusy){syncAgain=true;return}
+  if(!db){setSyncState("err","stockage local indisponible");return}
+  if(!navigator.onLine){setSyncState("offline");return}
+  syncBusy=true;setSyncState("busy");$("#aSync").disabled=true;
+  try{
+    await pullSync(ses.uid);await pushSync();
+    lastSyncAt=new Date();setSyncState("ok");
+  }catch(err){
+    if(ses){if(netErr(err)||!navigator.onLine)setSyncState("offline");else setSyncState("err",err.message)}
+  }finally{
+    syncBusy=false;$("#aSync").disabled=false;
+    if(!ses)setSyncState("off");
+    if(syncAgain){syncAgain=false;syncSoon()}
+  }
+}
+
+/* Connexion */
+async function onSession(){
+  const last=ls(LAST_KEY);
+  if(last&&last!==ses.uid&&(col.size||deadM.size)){askPending=true;renderAcct();return}
+  await adopt(last===ses.uid?"keep":"merge");
+}
+async function adopt(mode){
+  if(mode==="replace"){await wipeLocal();ls(pullKey(ses.uid),null)}
+  if(mode==="merge"){ls(pullKey(ses.uid),null);await markAllDirty()}
+  ls(LAST_KEY,ses.uid);askPending=false;renderAcct();
+  await syncNow();
+}
+const creds=()=>({email:$("#aMail").value.trim(),password:$("#aPass").value});
+const redirectUrl=()=>encodeURIComponent(location.origin+location.pathname);
+$("#aForm").onsubmit=async ev=>{
+  ev.preventDefault();
+  const {email,password}=creds();
+  if(!email||!password){aMsg("Saisis ton e-mail et ton mot de passe.");return}
+  aMsg("Connexion…");
+  try{
+    setSes(await authApi("/token?grant_type=password",{body:{email,password}}));
+    $("#aPass").value="";aMsg("");renderAcct();await onSession();
+  }catch(err){aMsg(netErr(err)?"Pas de connexion internet.":err.message)}
+};
+$("#aUp").onclick=async()=>{
+  const {email,password}=creds();
+  if(!email){aMsg("Saisis ton e-mail.");return}
+  if(password.length<6){aMsg("Mot de passe : 6 caractères minimum.");return}
+  aMsg("Création du compte…");
+  try{
+    const j=await authApi("/signup?redirect_to="+redirectUrl(),{body:{email,password}});
+    if(j.access_token){setSes(j);$("#aPass").value="";aMsg("");renderAcct();await onSession()}
+    else aMsg("Presque fini : un e-mail de confirmation vient d'être envoyé. Clique sur le lien, puis reviens te connecter ici.\nSi tu avais déjà un compte, utilise « Se connecter ».");
+  }catch(err){aMsg(netErr(err)?"Pas de connexion internet.":err.message)}
+};
+$("#aForgot").onclick=async()=>{
+  const {email}=creds();
+  if(!email){aMsg("Saisis ton e-mail ci-dessus, puis réessaie.");return}
+  try{await authApi("/recover?redirect_to="+redirectUrl(),{body:{email}});aMsg("Si un compte existe pour cette adresse, un e-mail vient d'être envoyé.")}
+  catch(err){aMsg(netErr(err)?"Pas de connexion internet.":err.message)}
+};
+$("#acctNew").onsubmit=async ev=>{
+  ev.preventDefault();
+  const p=$("#nPass").value;
+  if(p.length<6){aMsg("6 caractères minimum.");return}
+  try{
+    await authApi("/user",{method:"PUT",token:await getToken(),body:{password:p}});
+    recovering=false;$("#nPass").value="";renderAcct();aMsg("Mot de passe modifié.");await onSession();
+  }catch(err){aMsg(netErr(err)?"Pas de connexion internet.":err.message)}
+};
+$("#aSync").onclick=()=>{aMsg("");syncNow()};
+$("#aOut").onclick=async()=>{
+  if(!ses)return;
+  try{await syncNow()}catch(_){}
+  const t=ses&&ses.access;
+  if(t)try{await authApi("/logout",{token:t})}catch(_){}
+  signOutLocal("Déconnecté. Ta collection reste sur cet appareil.");
+};
+(()=>{
+  const b=$("#aDel"),base=b.textContent;
+  b.onclick=async()=>{
+    if(!ses)return;
+    if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Touche encore pour supprimer définitivement mon compte et mes données en ligne";
+      setTimeout(()=>{delete b.dataset.arm;b.textContent=base},6000);return}
+    delete b.dataset.arm;b.textContent=base;
+    try{
+      const uid=ses.uid;
+      await sbRest("/rpc/delete_my_account",{method:"POST",body:"{}"});
+      ls(LAST_KEY,null);ls(pullKey(uid),null);
+      signOutLocal("Compte supprimé. Ta collection reste sur cet appareil.");
+    }catch(err){aMsg("Suppression impossible : "+(netErr(err)?"pas de connexion internet.":err.message))}
+  };
+})();
+$("#askMerge").onclick=()=>adopt("merge");
+$("#askReplace").onclick=()=>adopt("replace");
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncNow()});
+window.addEventListener("online",syncNow);
+window.addEventListener("offline",()=>{if(ses)setSyncState("offline")});
+setInterval(()=>{if(!document.hidden)syncNow()},90000);
+
+/* Retour d'un lien reçu par e-mail (confirmation du compte, mot de passe oublié) */
+async function handleHash(){
+  const h=new URLSearchParams(location.hash.slice(1));
+  if(!h.get("access_token")&&!h.get("error_description"))return false;
+  history.replaceState(null,"",location.pathname+location.search);
+  document.querySelector("[data-tab=save]").click();
+  if(!h.get("access_token")){aMsg("Lien invalide ou expiré : "+h.get("error_description").replace(/\+/g," ")+"\nRedemande un e-mail.");return true}
+  try{
+    const access=h.get("access_token"),user=await authApi("/user",{method:"GET",token:access});
+    setSes({access_token:access,refresh_token:h.get("refresh_token"),expires_at:+h.get("expires_at")||undefined,expires_in:+h.get("expires_in")||3600},user);
+    if(h.get("type")==="recovery"){recovering=true;renderAcct();aMsg("Choisis un nouveau mot de passe.")}
+    else{renderAcct();aMsg("E-mail confirmé : tu es connecté.");await onSession()}
+  }catch(err){aMsg("Lien invalide ou expiré : "+err.message)}
+  return true;
+}
+async function initSync(){
+  renderAcct();
+  if(await handleHash())return;
+  if(ses){if(ls(LAST_KEY)===ses.uid)syncNow();else onSession()}
+}
+
+(async()=>{
+  try{db=await openDb();await new Promise((ok,ko)=>{const t=db.transaction(["cards","dead"]),a=t.objectStore("cards").getAll(),d=t.objectStore("dead").getAll();t.oncomplete=()=>{a.result.forEach(e=>col.set(e.id,e));d.result.forEach(x=>deadM.set(x.id,x));ok()};t.onerror=()=>ko(t.error)})}
+  catch(_){db=null;alert("Ce navigateur ne permet pas d'enregistrer la collection. Essaie Chrome ou Firefox, hors navigation privée.")}
+  refresh();initSync();
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
   if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 })();
