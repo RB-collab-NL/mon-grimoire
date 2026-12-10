@@ -60,6 +60,33 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .brow .steps{display:flex;gap:10px 24px;flex-wrap:wrap;justify-content:center}
 #bBar{position:sticky;bottom:8px;z-index:2;display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-top:8px;box-shadow:0 2px 10px #0003}
 #bBar span{flex:1;font-size:.9rem}
+/* Affichage ordinateur : écran large */
+@media(min-width:900px){
+  header,main{max-width:1400px;padding:16px 24px}
+  header{display:grid;grid-template-columns:1fr auto;column-gap:24px;align-items:center}
+  header nav{grid-column:2;grid-row:1/span 3;margin:0}
+  header nav button{flex:none;padding:10px 22px;font-size:1rem}
+  h1{font-size:1.5rem}
+  #add{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 20px;align-items:start}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .bcols{display:flex;gap:20px;align-items:flex-start}
+  .bcols .side{flex:0 0 340px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+  .bcols .bmain{flex:1;min-width:0}
+  #bList{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  #bList .brow{margin:0}
+  .brow img,.brow .ph{width:min(240px,90%)}
+  #bBar{bottom:12px}
+  #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:10px}
+  #list .item{margin:0}
+  #list>p{grid-column:1/-1;margin:4px 0}
+  #col .box{position:sticky;top:0;z-index:3}
+  #save{columns:2;column-gap:20px}
+  #save .box{break-inside:avoid}
+  #save>p{column-span:all}
+  #zoom img{max-height:94vh;max-width:min(94%,560px)}
+  #toast{left:50%;right:auto;width:min(600px,92vw);transform:translateX(-50%);margin:0}
+}
+@media(hover:hover){button:not(:disabled):hover{border-color:var(--ac)}.brow img,.item img,.tile img{transition:transform .12s}.brow img:hover,.item img:hover{transform:scale(1.03)}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -112,6 +139,7 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
     <div id="setList"></div>
   </div>
   <div id="bWork" hidden>
+   <div class="bcols"><div class="side">
     <div class="box">
       <div class="row"><h2 id="bTitle" class="g" style="margin:0"></h2><button type="button" id="bChange">Changer d'extension</button></div>
       <div class="row">
@@ -131,8 +159,10 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
       <div id="bCount" class="mu"></div>
       <div id="bMsg" class="mu" style="white-space:pre-line"></div>
     </div>
+   </div><div class="bmain">
     <div id="bList"></div>
     <div id="bBar"><span id="bSum">Aucune carte sélectionnée</span><button id="bCommit" class="p" disabled>Ajouter à ma collection</button></div>
+   </div></div>
   </div>
 </section>
 
