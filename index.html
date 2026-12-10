@@ -40,13 +40,14 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 #toast button{background:#fff;color:#222}
 #zoom{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:9}
 #zoom img{max-width:92%;max-height:92%;border-radius:14px}
-#dlg{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:8}
-#dForm{background:var(--card);border:1px solid var(--bd);border-radius:16px 16px 0 0;padding:16px;width:100%;max-width:520px;max-height:92vh;overflow:auto}
-@media(min-width:600px){#dlg{align-items:center}#dForm{border-radius:16px}}
-#dForm label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--mu)}
-#dForm label.inl{flex-direction:row;align-items:center;gap:8px;font-size:1rem;color:var(--tx)}
-#dForm select,#dForm input{background:var(--bg)}
-#dForm .acts button{flex:1}
+#dlg,#edlg{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:8}
+#dForm,#eForm{background:var(--card);border:1px solid var(--bd);border-radius:16px 16px 0 0;padding:16px;width:100%;max-width:520px;max-height:92vh;overflow:auto}
+@media(min-width:600px){#dlg,#edlg{align-items:center}#dForm,#eForm{border-radius:16px}}
+#dForm label,#eForm label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--mu)}
+#dForm label.inl,#eForm label.inl{flex-direction:row;align-items:center;gap:8px;font-size:1rem;color:var(--tx)}
+#dForm select,#dForm input,#eForm select,#eForm input{background:var(--bg)}
+#dForm .acts button,#eForm .acts button{flex:1}
+.lnk{margin-top:4px;padding:4px 10px;font-size:.85rem}
 .dtop{display:flex;gap:12px;margin-bottom:12px}
 .dtop img,.dtop .ph{width:84px;height:117px;border-radius:6px;flex:none;cursor:default;background:var(--bd)}
 .dtop h2{overflow-wrap:anywhere}
@@ -190,6 +191,20 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
     <div class="row acts"><button type="button" id="dCancel">Annuler</button><button class="p" id="dOk">Ajouter</button></div>
   </form>
 </div>
+<div id="edlg" hidden>
+  <form id="eForm" role="dialog" aria-modal="true" aria-labelledby="eTitle">
+    <div class="dtop"><div id="eImg"></div><div><h2 id="eTitle"></h2><div class="mu" id="eInfo"></div></div></div>
+    <div class="row">
+      <label class="g">État<select id="eCond"><option value="MT">Mint</option><option value="NM">Near Mint</option><option value="EX">Excellent</option><option value="GD">Good</option><option value="LP">Light Played</option><option value="PL">Played</option><option value="PO">Poor</option></select></label>
+      <label class="inl"><input type="checkbox" id="eFoil"> Foil</label>
+    </div>
+    <div class="row" id="eNrow">
+      <label class="inl">Exemplaires concernés <input type="number" id="eN" min="1" value="1" inputmode="numeric" style="width:5.5em"></label>
+    </div>
+    <div id="eMsg" class="mu" aria-live="polite"></div>
+    <div class="row acts"><button type="button" id="eCancel">Annuler</button><button class="p" id="eOk">Enregistrer</button></div>
+  </form>
+</div>
 <div id="zoom" hidden><img alt="Carte agrandie"></div>
 
 <script>
@@ -243,7 +258,7 @@ async function addCard(c,qty,foil,cond,enCard){
     colors:c.colors||face(c).colors||[],type:c.type_line||face(c).type_line||"",rarity:c.rarity,
     img:imgOf(c,"small"),big:imgOf(c,"normal"),
     eur:num(en.prices&&en.prices.eur),eurFoil:num(en.prices&&(en.prices.eur_foil||en.prices.eur_etched)),
-    foil,cond,qty:(old?old.qty:0)+qty,added:Date.now()};
+    foil,cond,fin:c.finishes||null,qty:(old?old.qty:0)+qty,added:Date.now()};
   await put(e);refresh();
   return e;
 }
@@ -290,7 +305,8 @@ function renderList(){
   $("#list").replaceChildren(el("p",{className:"mu",textContent:all.length?`${all.reduce((a,e)=>a+e.qty,0)} carte(s) affichée(s)`:"Aucune carte."}),
     ...all.slice(0,shown).map(e=>el("div",{className:"item"},picture(e.img,e.big),
       el("div",{className:"i"},el("div",{textContent:e.printed}),
-        el("div",{className:"mu",textContent:`${e.set.toUpperCase()} #${e.cn} · ${e.lang.toUpperCase()} · ${e.cond}${e.foil?" · Foil":""} · ${price(e)==null?"prix inconnu":euro(price(e))}`})),
+        el("div",{className:"mu",textContent:`${e.set.toUpperCase()} #${e.cn} · ${e.lang.toUpperCase()} · ${e.cond}${e.foil?" · Foil":""} · ${price(e)==null?"prix inconnu":euro(price(e))}`}),
+        el("button",{type:"button",className:"lnk",textContent:"✎ Modifier",onclick:()=>openEdit(e)})),
       el("div",{className:"q"},
         el("button",{textContent:"−",ariaLabel:"Retirer",onclick:()=>{const copy={...e};remove(e.id,1);if(!col.has(copy.id))toast(copy.printed+" retirée","Annuler",()=>{put({...copy,qty:1}).then(refresh)})}}),
         el("b",{textContent:e.qty}),
@@ -634,6 +650,53 @@ document.querySelector("[data-tab=bulk]").addEventListener("click",()=>{
   else if(!B.set)showSets();
 });
 checkDraft();
+
+/* Modifier une carte de la collection (état, foil) */
+let eEntry=null,eFocus=null;
+const finOf=e=>Array.isArray(e.fin)&&e.fin.length?e.fin:null;
+function openEdit(e){
+  eEntry=e;eFocus=document.activeElement;
+  $("#eTitle").textContent=e.printed;
+  $("#eInfo").textContent=`${e.setName} · ${e.set.toUpperCase()} #${e.cn} · ${e.lang.toUpperCase()} · ${e.qty} exemplaire(s)`;
+  $("#eImg").replaceChildren(String(e.img).startsWith("https://")?el("img",{src:e.img,alt:""}):el("div",{className:"ph"}));
+  $("#eCond").value=e.cond;$("#eFoil").checked=e.foil;
+  $("#eN").max=e.qty;$("#eN").value=e.qty;$("#eNrow").hidden=e.qty<2;
+  $("#eMsg").textContent="";$("#eOk").disabled=false;$("#edlg").hidden=false;$("#eCond").focus();
+}
+function closeEdit(){$("#edlg").hidden=true;eEntry=null;if(eFocus&&eFocus.focus)eFocus.focus()}
+/* Déplace k exemplaires d'une ligne vers un autre état / foil, en fusionnant avec la ligne qui existe déjà */
+async function moveCopies(id,k,cond,foil){
+  const e=col.get(id);
+  if(!e||k<1||k>e.qty)throw new Error("carte introuvable");
+  const newId=id.split("|")[0]+"|"+(foil?1:0)+"|"+cond;
+  if(newId===id)return id;
+  const t=col.get(newId)||{...e,id:newId,foil,cond,qty:0};
+  const target={...t,qty:t.qty+k},rest=e.qty>k?{...e,qty:e.qty-k}:null;
+  await write(s=>{s.put(target);rest?s.put(rest):s.delete(id)});
+  col.set(newId,target);
+  if(rest)col.set(id,rest);else col.delete(id);
+  return newId;
+}
+$("#eCancel").onclick=closeEdit;
+$("#edlg").addEventListener("click",ev=>{if(ev.target.id==="edlg")closeEdit()});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&!$("#edlg").hidden)closeEdit()});
+$("#eForm").onsubmit=async ev=>{
+  ev.preventDefault();
+  const e=eEntry,msg=$("#eMsg");if(!e)return;
+  const cond=$("#eCond").value,foil=$("#eFoil").checked,k=e.qty<2?1:parseInt($("#eN").value,10);
+  if(!(k>=1&&k<=e.qty)){msg.textContent=`Choisis un nombre entre 1 et ${e.qty}.`;return}
+  if(cond===e.cond&&foil===e.foil){closeEdit();return}
+  const fin=finOf(e);
+  if(fin&&foil&&!fin.some(x=>x!=="nonfoil")){msg.textContent="Cette carte n'existe pas en foil.";return}
+  if(fin&&!foil&&!fin.includes("nonfoil")){msg.textContent="Cette carte n'existe qu'en foil.";return}
+  const old={cond:e.cond,foil:e.foil},oldId=e.id;
+  $("#eOk").disabled=true;
+  try{
+    const newId=await moveCopies(oldId,k,cond,foil);
+    closeEdit();refresh();
+    toast(`${k} × ${e.printed} : ${cond}${foil?" · Foil":""}`,"Annuler",()=>{moveCopies(newId,k,old.cond,old.foil).then(refresh).catch(err=>toast("Annulation impossible : "+err.message))});
+  }catch(err){msg.textContent="Modification impossible : "+err.message;$("#eOk").disabled=false}
+};
 
 /* Export / import */
 function download(name,text,type){const a=el("a",{href:URL.createObjectURL(new Blob([text],{type})),download:name});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
