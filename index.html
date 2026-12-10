@@ -357,7 +357,7 @@ function toast(text,label,action){
 function el(tag,props,...kids){const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n}
 function picture(src,big){
   if(!String(src).startsWith("https://"))return el("div",{className:"ph"});
-  return el("img",{src,loading:"lazy",alt:"",onclick:()=>{$("#zoom img").src=String(big).startsWith("https://")?big:src;$("#zoom").hidden=false}});
+  return el("img",{src,loading:"lazy",alt:"",onclick:ev=>{const b=ev.currentTarget.dataset.big||big,u=ev.currentTarget.getAttribute("src")||src;$("#zoom img").src=String(b).startsWith("https://")?b:u;$("#zoom").hidden=false}});
 }
 $("#zoom").onclick=()=>$("#zoom").hidden=true;
 const price=e=>e.foil?e.eurFoil:e.eur;
@@ -557,7 +557,8 @@ function save(){
     ls(D_KEY,{set:B.set,lang:$("#bLang").value,cond:$("#bCond").value,rows:[...B.sel].map(([id,s])=>[id,s.n,s.f,s.lang])});
   },300);
 }
-$("#bLang").onchange=$("#bCond").onchange=save;
+$("#bCond").onchange=save;
+$("#bLang").onchange=()=>{save();showImgs()};
 
 function buildRow(c){
   const fin=c.finishes&&c.finishes.length?c.finishes:["nonfoil"];
@@ -575,7 +576,8 @@ function buildRow(c){
   };
   if(hasN)row.vn=mk("Normal","n");
   if(hasF)row.vf=mk("Foil","f");
-  row.el=el("div",{className:"brow"},picture(imgOf(c,"normal")||imgOf(c,"small"),imgOf(c,"large")||imgOf(c,"normal")),
+  row.img=picture(imgOf(c,"normal")||imgOf(c,"small"),imgOf(c,"large")||imgOf(c,"normal"));
+  row.el=el("div",{className:"brow"},row.img,
     el("div",{className:"i"},el("div",{textContent:c.name}),
       el("div",{className:"mu",textContent:`#${c.collector_number} · ${RAR[c.rarity]||c.rarity} · ${pt}${hasN?"":" · foil uniquement"}`}),row.note),steps);
   return row;
@@ -627,7 +629,7 @@ function renderB(){
 }
 async function openSet(s,draft){
   const tok=++B.tok;
-  Object.assign(B,{set:s,cards:[],byNum:new Map(),byId:new Map(),sel:new Map(),rows:new Map()});
+  Object.assign(B,{set:s,cards:[],byNum:new Map(),byId:new Map(),sel:new Map(),rows:new Map(),imgs:new Map()});
   $("#bPick").hidden=true;$("#bWork").hidden=false;
   $("#bTitle").textContent=`${s.name} (${s.code.toUpperCase()})`;
   $("#bList").replaceChildren();$("#bLog").textContent="";$("#bCount").textContent="";$("#bMsg").textContent="Chargement des cartes…";
@@ -666,6 +668,40 @@ async function openSet(s,draft){
     ...keys.map(k=>new Option(`${(RAR[k]||String(k)).replace(/^./,m=>m.toUpperCase())} (${cnt.get(k)})`,k)));
   $("#bMsg").textContent="";
   updateOwned();summary();renderB();
+  showImgs();
+}
+/* Images dans la langue choisie (français par défaut) : une recherche de plus par langue, mise en cache */
+const IMG_WAIT="Images dans ta langue en cours de chargement…";
+async function showImgs(){
+  const lang=$("#bLang").value,tok=B.tok,set=B.set;
+  if(!set||!B.cards.length)return;
+  const apply=m=>{
+    if(tok!==B.tok||$("#bLang").value!==lang)return;
+    for(const c of B.cards){
+      const r=B.rows.get(c.id);if(!r||!r.img||r.img.tagName!=="IMG")continue;
+      const u=m&&m.get(c.collector_number.toLowerCase());
+      const n=u?(u.normal||u.small):(imgOf(c,"normal")||imgOf(c,"small")),b=u?(u.large||u.normal):(imgOf(c,"large")||imgOf(c,"normal"));
+      if(n&&r.img.getAttribute("src")!==n)r.img.src=n;
+      if(b)r.img.dataset.big=b;
+    }
+  };
+  if(lang==="en"){apply(null);return}
+  if(B.imgs.has(lang)){apply(B.imgs.get(lang));return}
+  $("#bMsg").textContent=IMG_WAIT;
+  const m=new Map();
+  try{
+    let url=`${API}/cards/search?q=${encodeURIComponent("set:"+set.code+" lang:"+lang)}&include_multilingual=true&unique=prints&order=set&include_extras=true&include_variations=true`;
+    while(url){
+      const r=await api(url);
+      if(tok!==B.tok)return;
+      if(!r)break;
+      for(const c of r.data){const k=c.collector_number.toLowerCase();if(!m.has(k))m.set(k,{small:imgOf(c,"small"),normal:imgOf(c,"normal"),large:imgOf(c,"large")})}
+      url=r.has_more?r.next_page:null;
+    }
+    B.imgs.set(lang,m);
+  }catch(_){}
+  if(tok===B.tok&&$("#bMsg").textContent===IMG_WAIT)$("#bMsg").textContent="";
+  apply(m);
 }
 $("#bSort").onchange=e=>{B.sort=e.target.value;renderB()};
 $("#bDir").onclick=()=>{B.dir*=-1;renderB()};
