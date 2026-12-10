@@ -46,6 +46,7 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 #dForm label,#eForm label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--mu)}
 #dForm label.inl,#eForm label.inl{flex-direction:row;align-items:center;gap:8px;font-size:1rem;color:var(--tx)}
 #dForm select,#dForm input,#eForm select,#eForm input{background:var(--bg)}
+#lOut{width:100%;font:.85rem/1.4 ui-monospace,monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px 11px;margin:6px 0;resize:vertical}
 #dForm .acts button,#eForm .acts button{flex:1}
 .lnk{margin-top:4px;padding:4px 10px;font-size:.85rem}
 .dtop{display:flex;gap:12px;margin-bottom:12px}
@@ -212,6 +213,17 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
     <p class="mu">La collection est stockée sur cet appareil, dans ce navigateur. Exporte une sauvegarde régulièrement. Pour la transférer, restaure le fichier sur l'autre appareil.</p>
     <div class="row"><button class="p" id="expJson">Exporter la sauvegarde</button><button id="expCsv">Exporter en CSV (Excel)</button></div>
   </div>
+  <div class="box" id="lstBox">
+    <h2>Exporter une liste (Moxfield, Cardmarket)</h2>
+    <p class="mu">Génère une liste de texte à coller sur le site. Les noms sont en anglais, comme sur ces sites. Les doublons sont regroupés.</p>
+    <div class="row">
+      <select id="lFmt" class="g" aria-label="Format"><option value="mox">Moxfield : détaillé (extension, numéro, foil)</option><option value="simple">Cardmarket / liste simple (quantité et nom)</option></select>
+      <select id="lSet" class="g" aria-label="Extension"></select>
+    </div>
+    <textarea id="lOut" readonly rows="7" aria-label="Liste générée"></textarea>
+    <div class="mu" id="lInfo"></div>
+    <div class="row"><button class="p" id="lCopy" type="button">Copier la liste</button><button id="lDl" type="button">Télécharger (.txt)</button></div>
+  </div>
   <div class="box">
     <h2>Restaurer une sauvegarde</h2>
     <p class="mu">Remplace la collection de cet appareil.</p>
@@ -368,6 +380,10 @@ function refresh(){
   const s=$("#fSet"),cur=s.value;
   s.replaceChildren(new Option("Toutes extensions",""),...[...sets].sort((a,b)=>a[1].localeCompare(b[1])).map(([k,name])=>new Option(name,k)));
   s.value=sets.has(cur)?cur:"";
+  const ls=$("#lSet"),lc=ls.value;
+  ls.replaceChildren(new Option("Toute la collection",""),...[...sets].sort((a,b)=>a[1].localeCompare(b[1])).map(([k,name])=>new Option(name,k)));
+  ls.value=sets.has(lc)?lc:"";
+  buildList();
   if(!$("#col").hidden)renderList();
 }
 function renderList(){
@@ -782,6 +798,30 @@ $("#expCsv").onclick=()=>{
     ...[...col.values()].map(e=>[e.qty,e.name,e.printed,e.set.toUpperCase(),e.setName,e.cn,e.lang,e.foil?"oui":"non",e.cond,price(e)==null?"":String(price(e)).replace(".",",")])];
   download(`grimoire-${today()}.csv`,"﻿"+rows.map(r=>r.map(q).join(";")).join("\r\n"),"text/csv");
 };
+/* Export d'une liste texte (Moxfield, Cardmarket) */
+function buildList(){
+  const fmt=$("#lFmt").value,only=$("#lSet").value,g=new Map();
+  for(const e of col.values()){
+    if(only&&e.set!==only)continue;
+    const detail=fmt==="mox",k=detail?`${e.set}|${e.cn}|${e.name}|${e.foil?1:0}`:e.name;
+    const r=g.get(k);
+    if(r)r.q+=e.qty;else g.set(k,{q:e.qty,e,});
+  }
+  const num=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
+  const rows=[...g.values()].sort((a,b)=>fmt==="mox"?(a.e.set.localeCompare(b.e.set)||num(a.e.cn,b.e.cn)||(a.e.foil-b.e.foil)):a.e.name.localeCompare(b.e.name));
+  const lines=rows.map(({q,e})=>fmt==="mox"?`${q} ${e.name} (${e.set.toUpperCase()}) ${e.cn}${e.foil?" *F*":""}`:`${q} ${e.name}`);
+  $("#lOut").value=lines.join("\n");
+  const tot=rows.reduce((a,r)=>a+r.q,0);
+  $("#lInfo").textContent=lines.length?`${lines.length} ligne(s) · ${tot} carte(s)`:"Aucune carte à exporter.";
+  $("#lCopy").disabled=$("#lDl").disabled=!lines.length;
+}
+$("#lFmt").oninput=$("#lSet").oninput=buildList;
+$("#lCopy").onclick=async()=>{
+  const t=$("#lOut");
+  try{await navigator.clipboard.writeText(t.value)}catch(_){t.focus();t.select();try{document.execCommand("copy")}catch(__){return toast("Copie impossible : sélectionne le texte à la main.")}}
+  toast("Liste copiée");
+};
+$("#lDl").onclick=()=>download(`grimoire-liste-${$("#lFmt").value}-${today()}.txt`,$("#lOut").value+"\n","text/plain");
 function valid(e){return e&&["id","set","setName","cn","lang","name","printed","type","cond"].every(k=>typeof e[k]==="string")&&Array.isArray(e.colors)&&Number.isInteger(e.qty)&&e.qty>0&&[e.eur,e.eurFoil].every(v=>v==null||typeof v==="number")}
 $("#impJson").onchange=async ev=>{
   const f=ev.target.files[0],b=$("#doRestore");b.hidden=true;if(!f)return;
