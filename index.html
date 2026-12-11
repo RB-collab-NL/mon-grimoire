@@ -173,6 +173,7 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
     <div class="box">
       <div class="row"><select id="bSort" class="g" aria-label="Tri"><option value="num">Tri : numéro</option><option value="price">Tri : prix</option></select><button type="button" id="bDir">↑ Croissant</button></div>
       <div class="row"><select id="bRar" class="g" aria-label="Rareté"><option value="">Toutes les raretés</option></select></div>
+      <div class="row"><select id="bType" class="g" aria-label="Type"></select><select id="bSub" class="g" aria-label="Sous-type"></select></div>
       <label class="mu"><input type="checkbox" id="bOnly"> Voir seulement ma sélection</label>
       <div id="bCount" class="mu"></div>
       <div id="bMsg" class="mu" style="white-space:pre-line"></div>
@@ -190,7 +191,8 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
     <div class="row"><input id="fText" class="g" placeholder="Filtrer par nom"></div>
     <div class="row">
       <select id="fColor" class="g"><option value="">Toutes couleurs</option><option value="W">Blanc</option><option value="U">Bleu</option><option value="B">Noir</option><option value="R">Rouge</option><option value="G">Vert</option><option value="M">Multicolore</option><option value="C">Incolore</option></select>
-      <select id="fType" class="g"><option value="">Tous types</option><option value="Creature">Créature</option><option value="Instant">Éphémère</option><option value="Sorcery">Rituel</option><option value="Artifact">Artefact</option><option value="Enchantment">Enchantement</option><option value="Planeswalker">Planeswalker</option><option value="Land">Terrain</option></select>
+      <select id="fType" class="g" aria-label="Type"></select>
+      <select id="fSub" class="g" aria-label="Sous-type"></select>
       <select id="fRar" class="g"><option value="">Toutes raretés</option><option value="common">Commune</option><option value="uncommon">Inhabituelle</option><option value="rare">Rare</option><option value="mythic">Mythique</option><option value="special">Spéciale</option></select>
       <select id="fSet" class="g"></select>
       <select id="sort" class="g"><option value="name">Tri : nom</option><option value="price">Tri : prix</option><option value="set">Tri : extension</option><option value="new">Tri : ajout récent</option></select>
@@ -383,16 +385,34 @@ function picture(src,big){
 $("#zoom").onclick=()=>$("#zoom").hidden=true;
 const price=e=>e.foil?e.eurFoil:e.eur;
 const euro=v=>v.toLocaleString("fr-FR",{style:"currency",currency:"EUR"});
+/* Types et sous-types : "Legendary Creature — Elf Warrior" */
+const TYPE_OPTS=[["","Tous types"],["Creature","Créature (toutes)"],["Legendary Creature","Créature légendaire"],["Nonlegendary Creature","Créature non légendaire"],["Instant","Éphémère"],["Sorcery","Rituel"],["Artifact","Artefact"],["Enchantment","Enchantement"],["Planeswalker","Planeswalker"],["Land","Terrain"],["Battle","Bataille"]];
+const SUB_FR={Human:"Humain",Elf:"Elfe",Goblin:"Gobelin",Warrior:"Guerrier",Wizard:"Sorcier",Cleric:"Clerc",Rogue:"Voleur",Soldier:"Soldat",Angel:"Ange",Demon:"Démon",Beast:"Bête",Bird:"Oiseau",Skeleton:"Squelette",Spirit:"Esprit",Elemental:"Élémentaire",Knight:"Chevalier",Druid:"Druide",Shaman:"Chaman",Merfolk:"Ondin",Dinosaur:"Dinosaure",Cat:"Félin",Wolf:"Loup",Horror:"Horreur",Insect:"Insecte",Artificer:"Artificier",Monk:"Moine",Samurai:"Samouraï",Equipment:"Équipement",Vehicle:"Véhicule",Forest:"Forêt",Island:"Île",Mountain:"Montagne",Plains:"Plaine",Swamp:"Marais",Treasure:"Trésor",Food:"Nourriture",Clue:"Indice",Curse:"Malédiction",Shrine:"Sanctuaire",Adventure:"Aventure",Lesson:"Leçon",Class:"Classe",Aura:"Aura",Saga:"Saga",Trap:"Piège",Arcane:"Arcane"};
+const subLabel=n=>SUB_FR[n]||n;
+const faces=tl=>String(tl||"").split(" // ").map(f=>{const [a,b]=f.split(" — ");return {t:new Set((a||"").split(/\s+/).filter(Boolean)),s:(b||"").split(/\s+/).filter(Boolean)}});
+const faceType=(f,v)=>!v||(v==="Legendary Creature"?f.t.has("Legendary")&&f.t.has("Creature"):v==="Nonlegendary Creature"?f.t.has("Creature")&&!f.t.has("Legendary"):f.t.has(v));
+const typeOk=(tl,v,sub)=>(!v&&!sub)||faces(tl).some(f=>faceType(f,v)&&(!sub||f.s.includes(sub)));
+function fillTypes(sel){sel.replaceChildren(...TYPE_OPTS.map(([v,l])=>new Option(l,v)))}
+/* Liste des sous-types présents pour le type choisi (rien tant qu'aucun type n'est choisi) */
+function fillSubs(sel,typeVal,lines){
+  const cur=sel.value,cnt=new Map();
+  if(typeVal)for(const tl of lines)for(const f of faces(tl))if(faceType(f,typeVal))for(const x of new Set(f.s))cnt.set(x,(cnt.get(x)||0)+1);
+  const opts=[...cnt].sort((a,b)=>subLabel(a[0]).localeCompare(subLabel(b[0]),"fr")).map(([n,c])=>new Option(`${subLabel(n)} (${c})`,n));
+  sel.replaceChildren(new Option(typeVal?(opts.length?"Tous sous-types":"Aucun sous-type"):"Sous-type (choisis un type)",""),...opts);
+  sel.disabled=!opts.length;
+  sel.value=cnt.has(cur)?cur:"";
+}
 const norm=s=>String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 
-function flt(){return {t:norm($("#fText").value),c:$("#fColor").value,ty:$("#fType").value,r:$("#fRar").value}}
+const cardType=c=>c.type_line||(c.card_faces||[]).map(f=>f.type_line).filter(Boolean).join(" // ");
+function flt(){return {t:norm($("#fText").value),c:$("#fColor").value,ty:$("#fType").value,sb:$("#fSub").value,r:$("#fRar").value}}
 const entryOk=(e,f)=>(!f.t||norm(e.printed+" "+e.name).includes(f.t))&&
   (!f.c||(f.c==="M"?e.colors.length>1:f.c==="C"?!e.colors.length:e.colors.includes(f.c)))&&
-  (!f.ty||e.type.includes(f.ty))&&(!f.r||e.rarity===f.r);
+  typeOk(e.type,f.ty,f.sb)&&(!f.r||e.rarity===f.r);
 function cardOk(m,f){
-  const c=m.c,cl=c.colors||face(c).colors||[],ty=c.type_line||face(c).type_line||"";
+  const c=m.c,cl=c.colors||face(c).colors||[],ty=cardType(c);
   return (!f.t||norm((m.fr?m.fr.printed+" ":"")+c.name).includes(f.t))&&
-    (!f.c||(f.c==="M"?cl.length>1:f.c==="C"?!cl.length:cl.includes(f.c)))&&(!f.ty||ty.includes(f.ty))&&(!f.r||c.rarity===f.r);
+    (!f.c||(f.c==="M"?cl.length>1:f.c==="C"?!cl.length:cl.includes(f.c)))&&typeOk(ty,f.ty,f.sb)&&(!f.r||c.rarity===f.r);
 }
 function filtered(){
   const f=flt(),s=$("#fSet").value,o=$("#sort").value;
@@ -478,7 +498,15 @@ function renderProg(){
     el("div",{className:"mu",textContent:`${copies} exemplaire(s) au total`}));
 }
 const progLoad=new Set(),progFail=new Set();
+function subLines(){
+  const code=$("#fSet").value,lines=[];
+  for(const e of col.values())if(!code||e.set===code)lines.push(e.type);
+  const d=code&&$("#fAll").checked&&FULL.get(code);
+  if(d)for(const m of d.cards)lines.push(cardType(m.c));
+  return lines;
+}
 function renderList(){
+  fillSubs($("#fSub"),$("#fType").value,subLines());
   renderProg();
   const code=$("#fSet").value,full=!!(code&&$("#fAll").checked);
   $("#fAll").disabled=!code;$("#fAllHint").hidden=!!code;$("#sort").disabled=full;
@@ -510,7 +538,9 @@ function renderList(){
   $("#moreList").hidden=rows.length<=shown;
 }
 $("#moreList").onclick=()=>{shown+=60;renderList()};
-for(const id of ["fText","fColor","fType","fRar","fSet","sort","fAll"])$("#"+id).addEventListener("input",()=>{shown=60;renderList()});
+fillTypes($("#fType"));fillTypes($("#bType"));
+$("#fType").addEventListener("input",()=>{$("#fSub").value=""});
+for(const id of ["fText","fColor","fType","fSub","fRar","fSet","sort","fAll"])$("#"+id).addEventListener("input",()=>{shown=60;renderList()});
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
   for(const id of ["add","bulk","col","save"])$("#"+id).hidden=id!==b.dataset.tab;
@@ -722,10 +752,12 @@ function bump(c,kind,d,lang){
 }
 function renderB(){
   if(!B.set)return;
+  fillSubs($("#bSub"),$("#bType").value,B.cards.map(cardType));
   const only=$("#bOnly").checked;
   const pv=c=>{const p=c.prices||{};return num(p.eur)??num(p.eur_foil)??num(p.eur_etched)};
   const cmp=(a,b)=>a.collector_number.localeCompare(b.collector_number,undefined,{numeric:true});
-  const list=B.cards.filter(c=>(!only||B.sel.has(c.id))&&(!$("#bRar").value||c.rarity===$("#bRar").value)).sort((a,b)=>{
+  const tyv=$("#bType").value,sbv=$("#bSub").value;
+  const list=B.cards.filter(c=>(!only||B.sel.has(c.id))&&(!$("#bRar").value||c.rarity===$("#bRar").value)&&typeOk(cardType(c),tyv,sbv)).sort((a,b)=>{
     if(B.sort==="price"){
       const x=pv(a),y=pv(b);
       if(x==null||y==null)return x==null&&y==null?cmp(a,b):x==null?1:-1;
@@ -817,6 +849,8 @@ $("#bSort").onchange=e=>{B.sort=e.target.value;renderB()};
 $("#bDir").onclick=()=>{B.dir*=-1;renderB()};
 $("#bOnly").onchange=renderB;
 $("#bRar").onchange=renderB;
+$("#bType").onchange=()=>{$("#bSub").value="";renderB()};
+$("#bSub").onchange=renderB;
 $("#bChange").onclick=ev=>{
   const b=ev.target;
   if(B.busy)return;
