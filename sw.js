@@ -1,4 +1,4 @@
-const CACHE="grimoire-v1",FILES=["./","index.html","manifest.json","icon-192.png","icon-512.png"];
+const CACHE="grimoire-v1",FILES=["./","index.html","manifest.json","icon-192.png","icon-512.png","fonts/YoungSerif-Regular.woff"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
 self.addEventListener("fetch",e=>{
   if(new URL(e.request.url).origin!==location.origin||e.request.method!=="GET")return;
