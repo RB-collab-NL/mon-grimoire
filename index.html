@@ -675,7 +675,7 @@ $("#dForm").onsubmit=async ev=>{
 /* Ajout par extension */
 const RAR={common:"commune",uncommon:"inhabituelle",rare:"rare",mythic:"mythique",special:"spéciale",bonus:"bonus"};
 const B={set:null,tok:0,busy:false,sort:"num",dir:1,cards:[],byNum:new Map(),byId:new Map(),sel:new Map(),rows:new Map()};
-const S_KEY="grimoire.sets",D_KEY="grimoire.draft";
+const S_KEY="grimoire.sets2",D_KEY="grimoire.draft";
 let setsCache=null,setsNo=0;
 function ls(k,v){
   try{
@@ -690,22 +690,57 @@ async function loadSets(){
   if(c&&Array.isArray(c.d)&&Date.now()-c.t<6048e5)return setsCache=c.d;
   const r=await api(API+"/sets");
   if(!r)throw new Error("liste des extensions indisponible");
-  const d=r.data.filter(s=>!s.digital).map(s=>({code:s.code,name:s.name,date:s.released_at||"",n:s.card_count||0}));
+  const d=r.data.filter(s=>!s.digital).map(s=>({code:s.code,name:s.name,date:s.released_at||"",n:s.card_count||0,type:s.set_type||"",parent:s.parent_set_code||""}));
   ls(S_KEY,{t:Date.now(),d});
   return setsCache=d;
 }
+/* Familles d'extensions : une extension principale et ses variantes (jetons, promos, Commander…) */
+const SET_FR={core:"Base",expansion:"Extension",masters:"Masters",commander:"Commander",draft_innovation:"Innovation",token:"Jetons",promo:"Promos",memorabilia:"Objets de collection",box:"Coffret",starter:"Initiation",funny:"Humoristique",planechase:"Planechase",archenemy:"Archenemy",vanguard:"Vanguard",treasure_chest:"Coffre au trésor",minigame:"Mini-jeu",spellbook:"Livre de sorts",duel_deck:"Decks de duel",from_the_vault:"From the Vault",premium_deck:"Premium Deck",arsenal:"Arsenal",masterpiece:"Chef-d'œuvre"};
+const SET_ORD=["commander","planechase","archenemy","duel_deck","starter","box","from_the_vault","premium_deck","spellbook","masterpiece","memorabilia","funny","promo","token"];
+let famFor=null,famList=[],famOpen=null;
+function families(sets){
+  if(famFor===sets)return famList;
+  const by=new Map(sets.map(s=>[s.code,s]));
+  const top=s=>{let r=s,i=0;while(r.parent&&by.has(r.parent)&&i++<5)r=by.get(r.parent);return r};
+  const MAIN=new Set(["core","expansion","masters","draft_innovation","funny"]);
+  const ANC=new Set(["commander","token","promo","memorabilia","box","minigame","spellbook","treasure_chest"]);
+  const mains=sets.filter(s=>!(s.parent&&by.has(s.parent))&&MAIN.has(s.type)).sort((a,b)=>b.name.length-a.name.length);
+  const fam=new Map();
+  for(const s of sets){
+    let r=top(s);
+    if(r===s&&ANC.has(s.type)){const m=mains.find(m=>m!==s&&s.name.startsWith(m.name+" "));if(m)r=m}
+    if(!fam.has(r.code))fam.set(r.code,{root:r,members:[]});
+    fam.get(r.code).members.push(s);
+  }
+  const ord=t=>{const i=SET_ORD.indexOf(t);return i<0?-1:i};
+  for(const f of fam.values())f.members.sort((a,b)=>(b===f.root)-(a===f.root)||ord(a.type)-ord(b.type)||b.date.localeCompare(a.date)||a.name.localeCompare(b.name));
+  famFor=sets;return famList=[...fam.values()];
+}
+const setInfo=s=>`${SET_FR[s.type]?SET_FR[s.type]+" · ":""}${s.code.toUpperCase()} · ${s.date.slice(0,4)} · ${s.n} cartes`;
 async function showSets(){
   const mine=++setsNo,box=$("#setList"),q=norm($("#setQ").value.trim());
   if(!setsCache)box.textContent="Chargement…";
   let sets;
   try{sets=await loadSets()}catch(err){if(mine===setsNo)box.textContent="Chargement impossible : "+err.message;return}
   if(mine!==setsNo)return;
-  const list=sets.filter(s=>!q||s.code===q||s.code.startsWith(q)||norm(s.name).includes(q))
-    .sort((a,b)=>(b.code===q)-(a.code===q)||b.date.localeCompare(a.date)).slice(0,25);
-  box.replaceChildren(...(list.length?list.map(s=>el("button",{type:"button",className:"setbtn",onclick:()=>openSet(s)},s.name,
-    el("div",{className:"mu",textContent:`${s.code.toUpperCase()} · ${s.date.slice(0,4)} · ${s.n} cartes`}))):[el("p",{className:"mu",textContent:"Aucune extension trouvée."})]));
+  const fams=families(sets),open=famOpen&&fams.find(f=>f.root.code===famOpen);
+  if(open){
+    box.replaceChildren(el("button",{type:"button",className:"lnk",textContent:"← Toutes les extensions",onclick:()=>{famOpen=null;showSets()}}),
+      el("h2",{className:"g",textContent:open.root.name}),
+      el("p",{className:"mu",textContent:"Choisis l'extension précise."}),
+      ...open.members.map(s=>el("button",{type:"button",className:"setbtn",onclick:()=>openSet(s)},s.name,
+        el("div",{className:"mu",textContent:(s===open.root?"Extension principale · ":"")+setInfo(s)}))));
+    return;
+  }
+  const hit=s=>s.code===q||s.code.startsWith(q)||norm(s.name).includes(q);
+  const list=fams.filter(f=>!q||f.members.some(hit))
+    .sort((a,b)=>(b.members.some(s=>s.code===q))-(a.members.some(s=>s.code===q))||b.root.date.localeCompare(a.root.date)).slice(0,25);
+  box.replaceChildren(...(list.length?list.map(f=>{
+    const r=f.root,k=f.members.length-1;
+    return el("button",{type:"button",className:"setbtn",onclick:()=>{if(k){famOpen=r.code;showSets()}else openSet(r)}},r.name,
+      el("div",{className:"mu",textContent:k?`${r.code.toUpperCase()} · ${r.date.slice(0,4)} · ${k} variante(s) : ${[...new Set(f.members.slice(1).map(m=>SET_FR[m.type]||m.type))].join(", ")}`:setInfo(r)}))}):[el("p",{className:"mu",textContent:"Aucune extension trouvée."})]));
 }
-$("#setQ").addEventListener("input",showSets);
+$("#setQ").addEventListener("input",()=>{famOpen=null;showSets()});
 $("#bLang").replaceChildren(...Object.entries(LANGS).map(([k,v])=>new Option(v,k)));
 
 function checkDraft(){
