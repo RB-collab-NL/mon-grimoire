@@ -32,6 +32,12 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .item img,.ph{width:46px;height:64px;border-radius:4px;background:var(--bd);flex:none;cursor:zoom-in}
 #list .item{gap:12px}
 #list .item img,#list .item .ph{width:96px;height:auto;aspect-ratio:488/680;border-radius:6px}
+#prog .t{font-weight:600;overflow-wrap:anywhere}
+#prog .n{font-size:1.5rem;font-weight:700;line-height:1.2}
+#prog .pc{font-size:1.1rem;font-weight:600;color:var(--ac)}
+#prog .bar{height:10px;border-radius:5px;background:var(--bd);overflow:hidden;margin:8px 0}
+#prog .bar i{display:block;height:100%;background:var(--ac);border-radius:5px;transition:width .3s}
+#prog .mu{margin:2px 0}
 .item.miss{opacity:.4;filter:grayscale(1)}
 .item.miss:hover{opacity:.75}
 .item .i{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -81,9 +87,14 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
   #bList .brow{margin:0}
   .brow img,.brow .ph{width:min(240px,90%)}
   #bBar{bottom:12px}
-  #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:10px}
+  #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:10px}
   #list .item{margin:0}
-  #list .item img,#list .item .ph{width:112px}
+  #list .item img,#list .item .ph{width:168px}
+  #col{display:flex;gap:20px;align-items:flex-start}
+  #col .cmain{flex:1;min-width:0}
+  #prog{order:2;flex:0 0 250px;position:sticky;top:12px;margin:0}
+  #prog .n{font-size:2rem}
+  #prog .pc{font-size:1.4rem}
   #list>p{grid-column:1/-1;margin:4px 0}
   #col .box{position:sticky;top:0;z-index:3}
   #save{columns:2;column-gap:20px}
@@ -173,6 +184,8 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 </section>
 
 <section id="col" hidden>
+  <aside id="prog" class="box" aria-live="polite"></aside>
+  <div class="cmain">
   <div class="box">
     <div class="row"><input id="fText" class="g" placeholder="Filtrer par nom"></div>
     <div class="row">
@@ -186,6 +199,7 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
   </div>
   <div id="list"></div>
   <button id="moreList" hidden>Afficher plus</button>
+  </div>
 </section>
 
 <section id="save" hidden>
@@ -417,8 +431,13 @@ function missEl(m){
 }
 /* Extension complète : toutes les cartes de l'extension, celles qu'on n'a pas sont grisées */
 const FULL=new Map();let fullTok=0;
-async function loadFull(code){
-  if(FULL.has(code))return FULL.get(code);
+const FULLP=new Map();
+function loadFull(code){
+  if(FULL.has(code))return Promise.resolve(FULL.get(code));
+  if(!FULLP.has(code))FULLP.set(code,fetchFull(code).finally(()=>FULLP.delete(code)));
+  return FULLP.get(code);
+}
+async function fetchFull(code){
   const q=x=>`${API}/cards/search?q=${encodeURIComponent(x)}&unique=prints&order=set&include_extras=true&include_variations=true`;
   const cards=[];let url=q("set:"+code);
   while(url){const r=await api(url);if(!r)break;cards.push(...r.data);url=r.has_more?r.next_page:null}
@@ -433,7 +452,33 @@ async function loadFull(code){
   if(d.cards.length)FULL.set(code,d);
   return d;
 }
+function renderProg(){
+  const code=$("#fSet").value,box=$("#prog");
+  if(!code){box.replaceChildren(el("div",{className:"t",textContent:"Progression de l'extension"}),el("div",{className:"mu",textContent:"Choisis une extension dans le filtre pour voir combien de cartes tu possèdes."}));return}
+  const name=(()=>{for(const e of col.values())if(e.set===code)return e.setName;return code.toUpperCase()})();
+  const d=FULL.get(code);
+  if(!d){
+    box.replaceChildren(el("div",{className:"t",textContent:name}),el("div",{className:"mu",textContent:progFail.has(code)?"Indisponible sans connexion.":"Calcul en cours…"}));
+    if(!progFail.has(code)&&!progLoad.has(code)){
+      progLoad.add(code);
+      loadFull(code).then(r=>{if(!r.cards.length)progFail.add(code)}).catch(()=>progFail.add(code)).finally(()=>{progLoad.delete(code);if($("#fSet").value===code)renderProg()});
+    }
+    return;
+  }
+  const own=new Set();let copies=0;
+  for(const e of col.values())if(e.set===code){own.add(e.cn.toLowerCase());copies+=e.qty}
+  const keys=new Set(d.cards.map(m=>m.c.collector_number.toLowerCase()));
+  const n=[...own].filter(k=>keys.has(k)).length,t=d.cards.length,pc=t?n/t*100:0;
+  const pct=pc.toLocaleString("fr-FR",{maximumFractionDigits:1})+" %";
+  const bar=el("div",{className:"bar",role:"progressbar",ariaValueNow:String(Math.round(pc)),ariaValueMin:"0",ariaValueMax:"100"},el("i"));bar.firstChild.style.width=pc+"%";
+  box.replaceChildren(el("div",{className:"t",textContent:name}),
+    el("div",{className:"n",textContent:`${n} / ${t}`}),el("div",{className:"pc",textContent:pct}),bar,
+    el("div",{className:"mu",textContent:`${t-n} carte(s) manquante(s)`}),
+    el("div",{className:"mu",textContent:`${copies} exemplaire(s) au total`}));
+}
+const progLoad=new Set(),progFail=new Set();
 function renderList(){
+  renderProg();
   const code=$("#fSet").value,full=!!(code&&$("#fAll").checked);
   $("#fAll").disabled=!code;$("#fAllHint").hidden=!!code;$("#sort").disabled=full;
   if(!full){
