@@ -32,12 +32,13 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .item img,.ph{width:46px;height:64px;border-radius:4px;background:var(--bd);flex:none;cursor:zoom-in}
 #list .item{gap:12px}
 #list .item img,#list .item .ph{width:96px;height:auto;aspect-ratio:488/680;border-radius:6px}
-#prog .t{font-size:1.75rem;line-height:1.15;font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;overflow-wrap:anywhere;margin-bottom:6px}
-#prog .n{font-size:1.5rem;font-weight:700;line-height:1.2}
-#prog .pc{font-size:1.1rem;font-weight:600;color:var(--ac)}
-#prog .bar{height:10px;border-radius:5px;background:var(--bd);overflow:hidden;margin:8px 0}
+#prog{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
+#prog .t{flex:1 1 100%;font-size:1.25rem;line-height:1.2;font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;overflow-wrap:anywhere}
+#prog .n{font-size:1.15rem;font-weight:700}
+#prog .pc{font-size:1.15rem;font-weight:700;color:var(--ac)}
+#prog .bar{flex:1 1 100%;order:5;height:10px;border-radius:5px;background:var(--bd);overflow:hidden;margin:4px 0}
 #prog .bar i{display:block;height:100%;background:var(--ac);border-radius:5px;transition:width .3s}
-#prog .mu{margin:2px 0}
+#prog .mu{margin:0}
 .item.miss{opacity:.4;filter:grayscale(1)}
 .item.miss:hover{opacity:.75}
 .item .i{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -90,12 +91,10 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
   #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:10px}
   #list .item{margin:0}
   #list .item img,#list .item .ph{width:168px}
-  #col{display:flex;gap:20px;align-items:flex-start}
-  #col .cmain{flex:1;min-width:0}
-  #prog{order:2;flex:0 0 250px;position:sticky;top:12px;margin:0}
-  #prog .t{font-size:2.3rem}
-  #prog .n{font-size:2rem}
-  #prog .pc{font-size:1.4rem}
+  #prog .t{flex:0 1 auto;font-size:1.5rem;margin-right:12px}
+  #prog .n{font-size:1.3rem}
+  #prog .pc{font-size:1.3rem}
+  #prog .bar{flex:1 1 180px;order:0;margin:0}
   #list>p{grid-column:1/-1;margin:4px 0}
   #col .box{position:sticky;top:0;z-index:3}
   #save{columns:2;column-gap:20px}
@@ -185,7 +184,6 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 </section>
 
 <section id="col" hidden>
-  <aside id="prog" class="box" aria-live="polite"></aside>
   <div class="cmain">
   <div class="box">
     <div class="row"><input id="fText" class="g" placeholder="Filtrer par nom"></div>
@@ -198,6 +196,7 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
     </div>
     <label class="mu" id="fAllLbl"><input type="checkbox" id="fAll" disabled> Voir toute l'extension : cartes manquantes grisées <span id="fAllHint">(choisis d'abord une extension)</span></label>
   </div>
+  <aside id="prog" class="box" aria-live="polite"></aside>
   <div id="list"></div>
   <button id="moreList" hidden>Afficher plus</button>
   </div>
