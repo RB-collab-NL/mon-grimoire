@@ -30,6 +30,10 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .row .g{flex:1 1 130px}
 .item{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px;margin-bottom:6px}
 .item img,.ph{width:46px;height:64px;border-radius:4px;background:var(--bd);flex:none;cursor:zoom-in}
+#list .item{gap:12px}
+#list .item img,#list .item .ph{width:96px;height:auto;aspect-ratio:488/680;border-radius:6px}
+.item.miss{opacity:.4;filter:grayscale(1)}
+.item.miss:hover{opacity:.75}
 .item .i{flex:1;min-width:0;overflow-wrap:anywhere}
 .q{display:flex;align-items:center;gap:6px}
 .q button{width:36px;padding:6px 0}
@@ -79,6 +83,7 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
   #bBar{bottom:12px}
   #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:10px}
   #list .item{margin:0}
+  #list .item img,#list .item .ph{width:112px}
   #list>p{grid-column:1/-1;margin:4px 0}
   #col .box{position:sticky;top:0;z-index:3}
   #save{columns:2;column-gap:20px}
@@ -177,6 +182,7 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
       <select id="fSet" class="g"></select>
       <select id="sort" class="g"><option value="name">Tri : nom</option><option value="price">Tri : prix</option><option value="set">Tri : extension</option><option value="new">Tri : ajout récent</option></select>
     </div>
+    <label class="mu" id="fAllLbl"><input type="checkbox" id="fAll" disabled> Voir toute l'extension : cartes manquantes grisées <span id="fAllHint">(choisis d'abord une extension)</span></label>
   </div>
   <div id="list"></div>
   <button id="moreList" hidden>Afficher plus</button>
@@ -364,12 +370,18 @@ const price=e=>e.foil?e.eurFoil:e.eur;
 const euro=v=>v.toLocaleString("fr-FR",{style:"currency",currency:"EUR"});
 const norm=s=>String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 
+function flt(){return {t:norm($("#fText").value),c:$("#fColor").value,ty:$("#fType").value,r:$("#fRar").value}}
+const entryOk=(e,f)=>(!f.t||norm(e.printed+" "+e.name).includes(f.t))&&
+  (!f.c||(f.c==="M"?e.colors.length>1:f.c==="C"?!e.colors.length:e.colors.includes(f.c)))&&
+  (!f.ty||e.type.includes(f.ty))&&(!f.r||e.rarity===f.r);
+function cardOk(m,f){
+  const c=m.c,cl=c.colors||face(c).colors||[],ty=c.type_line||face(c).type_line||"";
+  return (!f.t||norm((m.fr?m.fr.printed+" ":"")+c.name).includes(f.t))&&
+    (!f.c||(f.c==="M"?cl.length>1:f.c==="C"?!cl.length:cl.includes(f.c)))&&(!f.ty||ty.includes(f.ty))&&(!f.r||c.rarity===f.r);
+}
 function filtered(){
-  const t=norm($("#fText").value),c=$("#fColor").value,ty=$("#fType").value,r=$("#fRar").value,s=$("#fSet").value,o=$("#sort").value;
-  return [...col.values()].filter(e=>
-    (!t||norm(e.printed+" "+e.name).includes(t))&&
-    (!c||(c==="M"?e.colors.length>1:c==="C"?!e.colors.length:e.colors.includes(c)))&&
-    (!ty||e.type.includes(ty))&&(!r||e.rarity===r)&&(!s||e.set===s))
+  const f=flt(),s=$("#fSet").value,o=$("#sort").value;
+  return [...col.values()].filter(e=>entryOk(e,f)&&(!s||e.set===s))
   .sort((a,b)=>o==="price"?(price(b)||0)-(price(a)||0):o==="new"?b.added-a.added:
     o==="set"?a.set.localeCompare(b.set)||a.cn.localeCompare(b.cn,undefined,{numeric:true}):a.printed.localeCompare(b.printed,"fr"));
 }
@@ -386,21 +398,73 @@ function refresh(){
   buildList();
   if(!$("#col").hidden)renderList();
 }
+function itemEl(e){
+  return el("div",{className:"item"},picture(e.big||e.img,e.big||e.img),
+    el("div",{className:"i"},el("div",{textContent:e.printed}),
+      el("div",{className:"mu",textContent:`${e.set.toUpperCase()} #${e.cn} · ${e.lang.toUpperCase()} · ${e.cond}${e.foil?" · Foil":""} · ${price(e)==null?"prix inconnu":euro(price(e))}`}),
+      el("button",{type:"button",className:"lnk",textContent:"✎ Modifier",onclick:()=>openEdit(e)})),
+    el("div",{className:"q"},
+      el("button",{textContent:"−",ariaLabel:"Retirer",onclick:()=>{const copy={...e};remove(e.id,1);if(!col.has(copy.id))toast(copy.printed+" retirée","Annuler",()=>{put({...copy,qty:1}).then(refresh)})}}),
+      el("b",{textContent:e.qty}),
+      el("button",{textContent:"+",ariaLabel:"Ajouter",onclick:()=>{e.qty++;put(e);refresh()}})));
+}
+function missEl(m){
+  const c=m.c,f=m.fr;
+  return el("div",{className:"item miss"},
+    picture((f&&f.normal)||imgOf(c,"normal")||imgOf(c,"small"),(f&&f.large)||imgOf(c,"large")||imgOf(c,"normal")),
+    el("div",{className:"i"},el("div",{textContent:f?f.printed:printed(c)}),
+      el("div",{className:"mu",textContent:`${c.set.toUpperCase()} #${c.collector_number} · ${(RAR[c.rarity]||c.rarity)} · Manquante`})));
+}
+/* Extension complète : toutes les cartes de l'extension, celles qu'on n'a pas sont grisées */
+const FULL=new Map();let fullTok=0;
+async function loadFull(code){
+  if(FULL.has(code))return FULL.get(code);
+  const q=x=>`${API}/cards/search?q=${encodeURIComponent(x)}&unique=prints&order=set&include_extras=true&include_variations=true`;
+  const cards=[];let url=q("set:"+code);
+  while(url){const r=await api(url);if(!r)break;cards.push(...r.data);url=r.has_more?r.next_page:null}
+  const fr=new Map();
+  try{
+    url=q("set:"+code+" lang:fr")+"&include_multilingual=true";
+    while(url){const r=await api(url);if(!r)break;
+      for(const c of r.data){const k=c.collector_number.toLowerCase();if(!fr.has(k))fr.set(k,{printed:printed(c),normal:imgOf(c,"normal"),large:imgOf(c,"large")})}
+      url=r.has_more?r.next_page:null}
+  }catch(_){}
+  const d={cards:cards.map(c=>({c,fr:fr.get(c.collector_number.toLowerCase())||null}))};
+  if(d.cards.length)FULL.set(code,d);
+  return d;
+}
 function renderList(){
-  const all=filtered();
-  $("#list").replaceChildren(el("p",{className:"mu",textContent:all.length?`${all.reduce((a,e)=>a+e.qty,0)} carte(s) affichée(s)`:"Aucune carte."}),
-    ...all.slice(0,shown).map(e=>el("div",{className:"item"},picture(e.img,e.big),
-      el("div",{className:"i"},el("div",{textContent:e.printed}),
-        el("div",{className:"mu",textContent:`${e.set.toUpperCase()} #${e.cn} · ${e.lang.toUpperCase()} · ${e.cond}${e.foil?" · Foil":""} · ${price(e)==null?"prix inconnu":euro(price(e))}`}),
-        el("button",{type:"button",className:"lnk",textContent:"✎ Modifier",onclick:()=>openEdit(e)})),
-      el("div",{className:"q"},
-        el("button",{textContent:"−",ariaLabel:"Retirer",onclick:()=>{const copy={...e};remove(e.id,1);if(!col.has(copy.id))toast(copy.printed+" retirée","Annuler",()=>{put({...copy,qty:1}).then(refresh)})}}),
-        el("b",{textContent:e.qty}),
-        el("button",{textContent:"+",ariaLabel:"Ajouter",onclick:()=>{e.qty++;put(e);refresh()}})))));
-  $("#moreList").hidden=all.length<=shown;
+  const code=$("#fSet").value,full=!!(code&&$("#fAll").checked);
+  $("#fAll").disabled=!code;$("#fAllHint").hidden=!!code;$("#sort").disabled=full;
+  if(!full){
+    const all=filtered();
+    $("#list").replaceChildren(el("p",{className:"mu",textContent:all.length?`${all.reduce((a,e)=>a+e.qty,0)} carte(s) affichée(s)`:"Aucune carte."}),...all.slice(0,shown).map(itemEl));
+    $("#moreList").hidden=all.length<=shown;return;
+  }
+  const d=FULL.get(code);
+  if(!d){
+    const tok=++fullTok;
+    $("#list").replaceChildren(el("p",{className:"mu",textContent:"Chargement de l'extension complète…"}));$("#moreList").hidden=true;
+    loadFull(code).then(r=>{if(tok!==fullTok)return;if(!r.cards.length)throw new Error("extension introuvable");renderList()})
+      .catch(err=>{if(tok!==fullTok)return;$("#fAll").checked=false;renderList();toast("Extension complète indisponible : "+err.message)});
+    return;
+  }
+  const f=flt(),own=new Map(),seen=new Set(),rows=[];
+  for(const e of col.values())if(e.set===code){const k=e.cn.toLowerCase();(own.get(k)||own.set(k,[]).get(k)).push(e)}
+  let nOwn=0,nMiss=0;
+  for(const m of d.cards){
+    const k=m.c.collector_number.toLowerCase();seen.add(k);
+    const L=own.get(k);
+    if(L){const ok=L.filter(e=>entryOk(e,f));if(ok.length){nOwn++;rows.push(...ok.map(e=>({e})))}}
+    else if(cardOk(m,f)){nMiss++;rows.push({m})}
+  }
+  for(const [k,L] of own)if(!seen.has(k)){const ok=L.filter(e=>entryOk(e,f));if(ok.length){nOwn++;rows.push(...ok.map(e=>({e})))}}
+  $("#list").replaceChildren(el("p",{className:"mu",textContent:`${nOwn} possédée(s) · ${nMiss} manquante(s) · ${d.cards.length} carte(s) dans l'extension`}),
+    ...rows.slice(0,shown).map(r=>r.e?itemEl(r.e):missEl(r.m)));
+  $("#moreList").hidden=rows.length<=shown;
 }
 $("#moreList").onclick=()=>{shown+=60;renderList()};
-for(const id of ["fText","fColor","fType","fRar","fSet","sort"])$("#"+id).addEventListener("input",()=>{shown=60;renderList()});
+for(const id of ["fText","fColor","fType","fRar","fSet","sort","fAll"])$("#"+id).addEventListener("input",()=>{shown=60;renderList()});
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
   for(const id of ["add","bulk","col","save"])$("#"+id).hidden=id!==b.dataset.tab;
