@@ -27,7 +27,7 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
 .box input,.box select,.box button{background:var(--bg)}
 .box button.p{background:var(--ac)}
-#fText::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+#fText::-webkit-search-cancel-button,#bQ::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .row.sbar .g{flex:1 1 240px;font-size:1rem;padding:11px 13px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
 .row .g{flex:1 1 130px}
@@ -173,6 +173,7 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
       <div id="bLog" class="mu" aria-live="polite"></div>
     </div>
     <div class="box">
+      <div class="row sbar"><input id="bQ" type="search" class="g" placeholder="🔍 Rechercher une carte par nom (français ou anglais)" autocomplete="off" enterkeyhint="search"><button type="button" id="bClear" aria-label="Effacer la recherche" hidden>✕</button></div>
       <div class="row"><select id="bSort" class="g" aria-label="Tri"><option value="num">Tri : numéro</option><option value="price">Tri : prix</option></select><button type="button" id="bDir">↑ Croissant</button></div>
       <div class="row"><select id="bRar" class="g" aria-label="Rareté"><option value="">Toutes les raretés</option></select></div>
       <div class="row"><select id="bType" class="g" aria-label="Type"></select><select id="bSub" class="g" aria-label="Sous-type"></select></div>
@@ -823,7 +824,9 @@ function renderB(){
   const pv=c=>{const p=c.prices||{};return num(p.eur)??num(p.eur_foil)??num(p.eur_etched)};
   const cmp=(a,b)=>a.collector_number.localeCompare(b.collector_number,undefined,{numeric:true});
   const tyv=$("#bType").value,sbv=$("#bSub").value;
-  const list=B.cards.filter(c=>(!only||B.sel.has(c.id))&&(!$("#bRar").value||c.rarity===$("#bRar").value)&&typeOk(cardType(c),tyv,sbv)).sort((a,b)=>{
+  const q=norm($("#bQ").value.trim());
+  const nameOk=c=>{if(!q)return true;const k=c.collector_number.toLowerCase();let h=norm(c.name);for(const m of B.imgs.values()){const u=m.get(k);if(u&&u.name)h+=" "+norm(u.name)}return words(h,q)};
+  const list=B.cards.filter(c=>nameOk(c)&&(!only||B.sel.has(c.id))&&(!$("#bRar").value||c.rarity===$("#bRar").value)&&typeOk(cardType(c),tyv,sbv)).sort((a,b)=>{
     if(B.sort==="price"){
       const x=pv(a),y=pv(b);
       if(x==null||y==null)return x==null&&y==null?cmp(a,b):x==null?1:-1;
@@ -840,6 +843,7 @@ async function openSet(s,draft){
   Object.assign(B,{set:s,cards:[],byNum:new Map(),byId:new Map(),sel:new Map(),rows:new Map(),imgs:new Map()});
   $("#bPick").hidden=true;$("#bWork").hidden=false;
   $("#bTitle").textContent=`${s.name} (${s.code.toUpperCase()})`;
+  $("#bQ").value="";$("#bClear").hidden=true;
   $("#bList").replaceChildren();$("#bLog").textContent="";$("#bCount").textContent="";$("#bMsg").textContent="Chargement des cartes…";
   if(draft){
     if(LANGS[draft.lang])$("#bLang").value=draft.lang;
@@ -891,7 +895,9 @@ async function showImgs(){
       const n=u?(u.normal||u.small):(imgOf(c,"normal")||imgOf(c,"small")),b=u?(u.large||u.normal):(imgOf(c,"large")||imgOf(c,"normal"));
       if(n&&r.img.getAttribute("src")!==n)r.img.src=n;
       if(b)r.img.dataset.big=b;
+      const nm=r.el.querySelector(".i div");if(nm)nm.textContent=(u&&u.name)||c.name;
     }
+    if($("#bQ").value.trim())renderB();
   };
   if(lang==="en"){apply(null);return}
   if(B.imgs.has(lang)){apply(B.imgs.get(lang));return}
@@ -903,7 +909,7 @@ async function showImgs(){
       const r=await api(url);
       if(tok!==B.tok)return;
       if(!r)break;
-      for(const c of r.data){learnSubs(cardType(c),printedType(c));const k=c.collector_number.toLowerCase();if(!m.has(k))m.set(k,{small:imgOf(c,"small"),normal:imgOf(c,"normal"),large:imgOf(c,"large")})}
+      for(const c of r.data){learnSubs(cardType(c),printedType(c));const k=c.collector_number.toLowerCase();if(!m.has(k))m.set(k,{name:printed(c),small:imgOf(c,"small"),normal:imgOf(c,"normal"),large:imgOf(c,"large")})}
       url=r.has_more?r.next_page:null;
     }
     B.imgs.set(lang,m);
@@ -913,6 +919,9 @@ async function showImgs(){
 }
 $("#bSort").onchange=e=>{B.sort=e.target.value;renderB()};
 $("#bDir").onclick=()=>{B.dir*=-1;renderB()};
+$("#bQ").addEventListener("input",()=>{$("#bClear").hidden=!$("#bQ").value;renderB()});
+$("#bQ").addEventListener("keydown",ev=>{if(ev.key==="Enter")ev.target.blur()});
+$("#bClear").onclick=()=>{$("#bQ").value="";$("#bClear").hidden=true;renderB();$("#bQ").focus()};
 $("#bOnly").onchange=renderB;
 $("#bRar").onchange=renderB;
 $("#bType").onchange=()=>{$("#bSub").value="";renderB()};
