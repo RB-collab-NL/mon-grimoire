@@ -27,6 +27,8 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
 .box input,.box select,.box button{background:var(--bg)}
 .box button.p{background:var(--ac)}
+#fText::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.row.sbar .g{flex:1 1 240px;font-size:1rem;padding:11px 13px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
 .row .g{flex:1 1 130px}
 .item{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px;margin-bottom:6px}
@@ -188,7 +190,7 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 <section id="col" hidden>
   <div class="cmain">
   <div class="box">
-    <div class="row"><input id="fText" class="g" placeholder="Filtrer par nom"></div>
+    <div class="row sbar"><input id="fText" type="search" class="g" placeholder="🔍 Rechercher une carte par nom (français ou anglais)" autocomplete="off" enterkeyhint="search"><button type="button" id="fClear" aria-label="Effacer la recherche" hidden>✕</button></div>
     <div class="row">
       <select id="fColor" class="g"><option value="">Toutes couleurs</option><option value="W">Blanc</option><option value="U">Bleu</option><option value="B">Noir</option><option value="R">Rouge</option><option value="G">Vert</option><option value="M">Multicolore</option><option value="C">Incolore</option></select>
       <select id="fType" class="g" aria-label="Type"></select>
@@ -430,13 +432,14 @@ function fillSubs(sel,typeVal,lines){
 const norm=s=>String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 
 const cardType=c=>c.type_line||(c.card_faces||[]).map(f=>f.type_line).filter(Boolean).join(" // ");
-function flt(){return {t:norm($("#fText").value),c:$("#fColor").value,ty:$("#fType").value,sb:$("#fSub").value,r:$("#fRar").value}}
-const entryOk=(e,f)=>(!f.t||norm(e.printed+" "+e.name).includes(f.t))&&
+function flt(){return {t:norm($("#fText").value.trim()),c:$("#fColor").value,ty:$("#fType").value,sb:$("#fSub").value,r:$("#fRar").value}}
+const words=(h,t)=>!t||t.split(/\s+/).every(w=>h.includes(w));
+const entryOk=(e,f)=>words(norm(e.printed+" "+e.name),f.t)&&
   (!f.c||(f.c==="M"?e.colors.length>1:f.c==="C"?!e.colors.length:e.colors.includes(f.c)))&&
   typeOk(e.type,f.ty,f.sb)&&(!f.r||e.rarity===f.r);
 function cardOk(m,f){
   const c=m.c,cl=c.colors||face(c).colors||[],ty=cardType(c);
-  return (!f.t||norm((m.fr?m.fr.printed+" ":"")+c.name).includes(f.t))&&
+  return words(norm((m.fr?m.fr.printed+" ":"")+c.name),f.t)&&
     (!f.c||(f.c==="M"?cl.length>1:f.c==="C"?!cl.length:cl.includes(f.c)))&&typeOk(ty,f.ty,f.sb)&&(!f.r||c.rarity===f.r);
 }
 function filtered(){
@@ -565,6 +568,9 @@ function renderList(){
 $("#moreList").onclick=()=>{shown+=60;renderList()};
 fillTypes($("#fType"));fillTypes($("#bType"));
 $("#fType").addEventListener("input",()=>{$("#fSub").value=""});
+$("#fClear").onclick=()=>{$("#fText").value="";$("#fText").dispatchEvent(new Event("input"));$("#fText").focus()};
+$("#fText").addEventListener("input",()=>{$("#fClear").hidden=!$("#fText").value});
+$("#fText").addEventListener("keydown",ev=>{if(ev.key==="Enter")ev.target.blur()});
 for(const id of ["fText","fColor","fType","fSub","fRar","fSet","sort","fAll"])$("#"+id).addEventListener("input",()=>{shown=60;renderList()});
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
