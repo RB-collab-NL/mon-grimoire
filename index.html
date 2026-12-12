@@ -491,14 +491,14 @@ async function fetchFull(code){
   const q=x=>`${API}/cards/search?q=${encodeURIComponent(x)}&unique=prints&order=set&include_extras=true&include_variations=true`;
   const cards=[];let url=q("set:"+code);
   while(url){const r=await api(url);if(!r)break;cards.push(...r.data);url=r.has_more?r.next_page:null}
-  const fr=new Map();
+  const fr=new Map(),frBy=new Map();
   try{
     url=q("set:"+code+" lang:fr")+"&include_multilingual=true";
     while(url){const r=await api(url);if(!r)break;
-      for(const c of r.data){learnSubs(cardType(c),printedType(c));const k=c.collector_number.toLowerCase();if(!fr.has(k))fr.set(k,{printed:printed(c),normal:imgOf(c,"normal"),large:imgOf(c,"large")})}
+      for(const c of r.data){learnSubs(cardType(c),printedType(c));const k=c.collector_number.toLowerCase();const v={printed:printed(c),normal:imgOf(c,"normal"),large:imgOf(c,"large")};if(!fr.has(k))fr.set(k,v);frAdd(frBy,c,{...v})}
       url=r.has_more?r.next_page:null}
   }catch(_){}
-  const d={cards:cards.map(c=>({c,fr:fr.get(c.collector_number.toLowerCase())||null}))};
+  const d={cards:cards.map(c=>({c,fr:fr.get(c.collector_number.toLowerCase())||frPick(frBy,c)||null}))};
   if(d.cards.length)FULL.set(code,d);
   return d;
 }
@@ -772,7 +772,7 @@ function buildRow(c){
   const hasN=fin.includes("nonfoil"),hasF=fin.includes("foil")||fin.includes("etched"),p=c.prices||{};
   const eur=num(p.eur),ef=num(p.eur_foil||p.eur_etched);
   const pt=[eur!=null?euro(eur):"",ef!=null?"foil "+euro(ef):""].filter(Boolean).join(" · ")||"prix inconnu";
-  const row={el:null,vn:null,vf:null,note:el("div",{className:"mu"}),owned:0};
+  const row={el:null,vn:null,vf:null,note:el("div",{className:"mu"}),lnote:el("div",{className:"mu"}),owned:0};
   const steps=el("div",{className:"steps"});
   const mk=(label,kind)=>{
     const v=el("b",{textContent:"0"});
@@ -786,7 +786,7 @@ function buildRow(c){
   row.img=picture(imgOf(c,"normal")||imgOf(c,"small"),imgOf(c,"large")||imgOf(c,"normal"));
   row.el=el("div",{className:"brow"},row.img,
     el("div",{className:"i"},el("div",{textContent:c.name}),
-      el("div",{className:"mu",textContent:`#${c.collector_number} · ${RAR[c.rarity]||c.rarity} · ${pt}${hasN?"":" · foil uniquement"}`}),row.note),steps);
+      el("div",{className:"mu",textContent:`#${c.collector_number} · ${RAR[c.rarity]||c.rarity} · ${pt}${hasN?"":" · foil uniquement"}`}),row.note,row.lnote),steps);
   return row;
 }
 function paint(c){
@@ -825,7 +825,7 @@ function renderB(){
   const cmp=(a,b)=>a.collector_number.localeCompare(b.collector_number,undefined,{numeric:true});
   const tyv=$("#bType").value,sbv=$("#bSub").value;
   const q=norm($("#bQ").value.trim());
-  const nameOk=c=>{if(!q)return true;const k=c.collector_number.toLowerCase();let h=norm(c.name);for(const m of B.imgs.values()){const u=m.get(k);if(u&&u.name)h+=" "+norm(u.name)}return words(h,q)};
+  const nameOk=c=>{if(!q)return true;const k=c.collector_number.toLowerCase();let h=norm(c.name);for(const m of B.imgs.values()){const u=m.get(k)||frPick(m.by,c);if(u&&u.name)h+=" "+norm(u.name)}return words(h,q)};
   const list=B.cards.filter(c=>nameOk(c)&&(!only||B.sel.has(c.id))&&(!$("#bRar").value||c.rarity===$("#bRar").value)&&typeOk(cardType(c),tyv,sbv)).sort((a,b)=>{
     if(B.sort==="price"){
       const x=pv(a),y=pv(b);
@@ -883,6 +883,10 @@ async function openSet(s,draft){
   showImgs();
 }
 /* Images dans la langue choisie (français par défaut) : une recherche de plus par langue, mise en cache */
+/* Impression française d'une carte : par numéro, sinon (numéro différent) par nom en privilégiant le même cadre */
+const frSig=c=>[c.border_color,c.frame,(c.frame_effects||[]).join(","),c.full_art?1:0].join("|");
+function frAdd(by,c,v){v.sig=frSig(c);const l=by.get(c.name);if(l)l.push(v);else by.set(c.name,[v])}
+function frPick(by,c){const l=by.get(c.name);return l?(l.find(x=>x.sig===frSig(c))||l[0]):null}
 const IMG_WAIT="Images dans ta langue en cours de chargement…";
 async function showImgs(){
   const lang=$("#bLang").value,tok=B.tok,set=B.set;
@@ -891,25 +895,26 @@ async function showImgs(){
     if(tok!==B.tok||$("#bLang").value!==lang)return;
     for(const c of B.cards){
       const r=B.rows.get(c.id);if(!r||!r.img||r.img.tagName!=="IMG")continue;
-      const u=m&&m.get(c.collector_number.toLowerCase());
+      const u=m&&(m.get(c.collector_number.toLowerCase())||frPick(m.by,c));
       const n=u?(u.normal||u.small):(imgOf(c,"normal")||imgOf(c,"small")),b=u?(u.large||u.normal):(imgOf(c,"large")||imgOf(c,"normal"));
       if(n&&r.img.getAttribute("src")!==n)r.img.src=n;
       if(b)r.img.dataset.big=b;
       const nm=r.el.querySelector(".i div");if(nm)nm.textContent=(u&&u.name)||c.name;
+      r.lnote.textContent=m&&m.size&&!u?`Pas de version « ${LANGS[lang]} » trouvée : image en anglais`:"";
     }
     if($("#bQ").value.trim())renderB();
   };
   if(lang==="en"){apply(null);return}
   if(B.imgs.has(lang)){apply(B.imgs.get(lang));return}
   $("#bMsg").textContent=IMG_WAIT;
-  const m=new Map();
+  const m=new Map();m.by=new Map();
   try{
     let url=`${API}/cards/search?q=${encodeURIComponent("set:"+set.code+" lang:"+lang)}&include_multilingual=true&unique=prints&order=set&include_extras=true&include_variations=true`;
     while(url){
       const r=await api(url);
       if(tok!==B.tok)return;
       if(!r)break;
-      for(const c of r.data){learnSubs(cardType(c),printedType(c));const k=c.collector_number.toLowerCase();if(!m.has(k))m.set(k,{name:printed(c),small:imgOf(c,"small"),normal:imgOf(c,"normal"),large:imgOf(c,"large")})}
+      for(const c of r.data){learnSubs(cardType(c),printedType(c));const k=c.collector_number.toLowerCase();const v={name:printed(c),small:imgOf(c,"small"),normal:imgOf(c,"normal"),large:imgOf(c,"large")};if(!m.has(k))m.set(k,v);frAdd(m.by,c,{...v})}
       url=r.has_more?r.next_page:null;
     }
     B.imgs.set(lang,m);
