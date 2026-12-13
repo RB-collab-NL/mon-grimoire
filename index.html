@@ -37,7 +37,8 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 #list .item img,#list .item .ph{width:96px;height:auto;aspect-ratio:488/680;border-radius:6px}
 #prog{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
 #prog .t{flex:1 1 100%;font-family:"Young Serif",Georgia,"Times New Roman",serif;font-size:1.25rem;line-height:1.2;font-weight:400;overflow-wrap:anywhere}
-.sico{height:1.2em;width:auto;min-width:1.2em;max-width:100%;object-fit:contain;vertical-align:middle}
+.smark{display:inline-flex;align-items:center;gap:.45em;max-width:100%}
+.sico{flex:none;height:1.2em;width:auto;min-width:1.2em;max-width:100%;object-fit:contain}
 @media(prefers-color-scheme:dark){.sico{filter:invert(1)}}
 #prog .n{font-size:1.15rem;font-weight:700}
 #prog .pc{font-size:1.15rem;font-weight:700;color:var(--ac)}
@@ -687,15 +688,15 @@ const RAR={common:"commune",uncommon:"inhabituelle",rare:"rare",mythic:"mythique
 const B={set:null,tok:0,busy:false,sort:"num",dir:1,cards:[],byNum:new Map(),byId:new Map(),sel:new Map(),rows:new Map()};
 const S_KEY="grimoire.sets3",D_KEY="grimoire.draft";
 let setsCache=null,setsNo=0;
-/* Symbole d'extension (icône Scryfall) à la place du nom ; le nom reste en repli, en infobulle et pour les lecteurs d'écran */
+/* Symbole d'extension (icône Scryfall) devant le nom ; si l'icône est introuvable, le nom seul */
 const ICONS=new Map();let iconTry=false;
 const noteIcons=sets=>{for(const x of sets)if(x.icon&&String(x.icon).startsWith("https://"))ICONS.set(x.code,x.icon)};
 function setMark(code,name){
   const u=ICONS.get(code);
   if(!u)return document.createTextNode(name);
-  const i=el("img",{className:"sico",src:u,alt:name,title:name});
-  i.onerror=()=>i.replaceWith(document.createTextNode(name));
-  return i;
+  const i=el("img",{className:"sico",src:u,alt:""});
+  i.onerror=()=>i.remove();
+  return el("span",{className:"smark"},i,name);
 }
 function ls(k,v){
   try{
