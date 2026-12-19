@@ -409,16 +409,32 @@ async function addCard(c,qty,foil,cond,enCard){
   await put(e);refresh();
   return e;
 }
+/* Quantité +/− : plusieurs appuis rapprochés sur la même carte = un seul « Annuler » qui revient à l'état de départ */
+let qtyPend=null;
+function changeQty(e,d){
+  const id=e.id,now=Date.now();
+  if(!qtyPend||qtyPend.id!==id||now-qtyPend.t>6000)qtyPend={id,before:{...e}};
+  qtyPend.t=now;const before=qtyPend.before;
+  e.qty+=d;
+  if(e.qty>0)put(e);else del(id);
+  refresh();
+  toast(e.qty>0?`${e.printed} : ${e.qty} exemplaire(s)`:`${e.printed} retirée`,"Annuler",()=>{qtyPend=null;put({...before}).then(refresh)});
+}
 function remove(id,qty){const e=col.get(id);if(!e)return;e.qty-=qty;(e.qty>0?put(e):del(id));refresh()}
 
 /* Interface */
 let toastTimer;
-function toast(text,label,action){
+function toast(text,label,action,ms=6000){
   const t=$("#toast"),b=t.querySelector("button");
   t.querySelector("span").textContent=text;b.hidden=!label;b.textContent=label||"";
   b.onclick=()=>{t.hidden=true;action&&action()};
-  t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,6000);
+  t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,ms);
 }
+/* Ctrl+Z (ou Cmd+Z) = bouton « Annuler » du message affiché, hors champ de saisie */
+document.addEventListener("keydown",ev=>{
+  const t=$("#toast"),b=t.querySelector("button"),a=document.activeElement;
+  if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&!ev.altKey&&ev.key.toLowerCase()==="z"&&!t.hidden&&!b.hidden&&b.textContent==="Annuler"&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){ev.preventDefault();b.click()}
+});
 function el(tag,props,...kids){const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n}
 function showZoom(front,back){
   const z=$("#zoom"),im=z.querySelector("img");
@@ -535,9 +551,9 @@ function itemEl(e){
       el("div",{className:"mu",textContent:`${e.set.toUpperCase()} #${e.cn} · ${e.lang.toUpperCase()} · ${e.cond}${e.foil?" · Foil":""} · ${price(e)==null?"prix inconnu":euro(price(e))}`}),
       el("button",{type:"button",className:"lnk",textContent:"✎ Modifier",onclick:()=>openEdit(e)})),
     el("div",{className:"q"},
-      el("button",{textContent:"−",ariaLabel:"Retirer",onclick:()=>{const copy={...e};remove(e.id,1);if(!col.has(copy.id))toast(copy.printed+" retirée","Annuler",()=>{put({...copy,qty:1}).then(refresh)})}}),
+      el("button",{textContent:"−",ariaLabel:"Retirer",onclick:()=>changeQty(e,-1)}),
       el("b",{textContent:e.qty}),
-      el("button",{textContent:"+",ariaLabel:"Ajouter",onclick:()=>{e.qty++;put(e);refresh()}})));
+      el("button",{textContent:"+",ariaLabel:"Ajouter",onclick:()=>changeQty(e,1)})));
 }
 function missEl(m){
   const c=m.c,f=m.fr;
@@ -1168,7 +1184,11 @@ $("#impJson").onchange=async ev=>{
     const d=JSON.parse(await f.text());
     if(d.app!=="grimoire"||!Array.isArray(d.cards)||!d.cards.every(valid))throw 0;
     b.textContent=`Remplacer ma collection par ces ${d.cards.length} référence(s)`;b.hidden=false;
-    b.onclick=async()=>{const keep=new Set(d.cards.map(e=>e.id));await commitLocal(d.cards,[...col.keys()].filter(id=>!keep.has(id)));b.hidden=true;ev.target.value="";refresh();toast("Sauvegarde restaurée")};
+    b.onclick=async()=>{
+      const old=[...col.values()].map(x=>({...x})),oldIds=new Set(old.map(x=>x.id)),keep=new Set(d.cards.map(e=>e.id));
+      await commitLocal(d.cards,[...col.keys()].filter(id=>!keep.has(id)));b.hidden=true;ev.target.value="";refresh();
+      toast(`Sauvegarde restaurée : ${d.cards.length} référence(s)`,"Annuler",async()=>{
+        await commitLocal(old,[...col.keys()].filter(id=>!oldIds.has(id)));refresh();toast("Restauration annulée : ta collection d'avant est revenue")},20000)};
   }catch(_){toast("Ce fichier n'est pas une sauvegarde valide.")}
 };
 function parseCsv(text){
@@ -1191,16 +1211,17 @@ $("#impCsv").onchange=async ev=>{
   const at=(...names)=>head.findIndex(h=>names.includes(h));
   const iS=at("code extension","set code"),iN=at("numero","collector number"),iQ=at("quantite","quantity"),iL=at("langue","language"),iF=at("foil"),iC=at("etat","condition");
   if(iS<0||iN<0){msg.textContent="Colonnes code extension et numéro introuvables.";return}
-  const data=rows.filter(r=>r[iS]&&r[iN]),fails=[];let ok=0;ev.target.disabled=true;
+  const data=rows.filter(r=>r[iS]&&r[iN]),fails=[],added=[];let ok=0;ev.target.disabled=true;
   for(let i=0;i<data.length;i++){
     const r=data[i];msg.textContent=`Import ${i+1} / ${data.length}… garde la page ouverte.`;
     const rawC=(r[iC]||"").trim(),cond=CONDS[rawC.toLowerCase()]||(Object.values(CONDS).includes(rawC.toUpperCase())?rawC.toUpperCase():"NM");
     const lang=(r[iL]||"en").trim().toLowerCase().slice(0,2),qty=Math.max(1,parseInt(r[iQ],10)||1);
     try{const c=await getCard(r[iS].trim(),r[iN].trim(),/^[a-z]{2}$/.test(lang)?lang:"en");if(!c)throw new Error("introuvable");
-      await addCard(c,qty,["oui","foil","etched","true"].includes((r[iF]||"").trim().toLowerCase()),cond);ok++}
+      const ne=await addCard(c,qty,["oui","foil","etched","true"].includes((r[iF]||"").trim().toLowerCase()),cond);added.push({id:ne.id,qty});ok++}
     catch(err){fails.push(`${r[iS]} #${r[iN]} : ${err.message}`)}
   }
   msg.textContent=`${ok} ligne(s) importée(s), ${fails.length} échec(s).\n${fails.join("\n")}`;ev.target.disabled=false;ev.target.value="";
+  if(added.length)toast(`${ok} ligne(s) importée(s)`,"Annuler",()=>{for(const a of added)remove(a.id,a.qty);msg.textContent="Import annulé."},20000);
 };
 $("#prices").onclick=async ev=>{
   const btn=ev.target,msg=$("#priceMsg"),groups=new Map();
