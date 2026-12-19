@@ -71,14 +71,24 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .brow .pw .flip svg{width:19px;height:19px}
 .tile .pw{display:block}
 .dtop img{cursor:zoom-in}
-#dlg,#edlg{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:8}
-#dForm,#eForm{background:var(--card);border:1px solid var(--bd);border-radius:16px 16px 0 0;padding:16px;width:100%;max-width:520px;max-height:92vh;overflow:auto}
-@media(min-width:600px){#dlg,#edlg{align-items:center}#dForm,#eForm{border-radius:16px}}
-#dForm label,#eForm label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--mu)}
+#dlg,#edlg,#sdlg{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:8}
+#dForm,#eForm,#sForm{background:var(--card);border:1px solid var(--bd);border-radius:16px 16px 0 0;padding:16px;width:100%;max-width:520px;max-height:92vh;overflow:auto}
+@media(min-width:600px){#dlg,#edlg,#sdlg{align-items:center}#dForm,#eForm,#sForm{border-radius:16px}}
+#dForm label,#eForm label,#sForm label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--mu)}
 #dForm label.inl,#eForm label.inl{flex-direction:row;align-items:center;gap:8px;font-size:1rem;color:var(--tx)}
-#dForm select,#dForm input,#eForm select,#eForm input{background:var(--bg)}
+#dForm select,#dForm input,#eForm select,#eForm input,#sForm select{background:var(--bg)}
 #lOut{width:100%;font:.85rem/1.4 ui-monospace,monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px 11px;margin:6px 0;resize:vertical}
-#dForm .acts button,#eForm .acts button{flex:1}
+#dForm .acts button,#eForm .acts button,#sForm .acts button{flex:1}
+#selBar{position:sticky;bottom:8px;z-index:3;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-top:8px;box-shadow:0 2px 10px #0003}
+#selBar span{display:block;font-weight:700;margin-bottom:6px}
+#selBar .row{gap:6px}
+#selBar button{flex:1 1 auto;padding:9px 10px}
+#selDel.arm{background:#b3261e;color:#fff;border-color:#b3261e}
+#col.selmode .item:not(.miss){position:relative;cursor:pointer}
+#col.selmode .item:not(.miss)::after{content:"";position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;border:2px solid var(--ac);background:var(--card);box-sizing:border-box;z-index:2}
+#col.selmode .item.sel{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}
+#col.selmode .item.sel::after{content:"✓";background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+#col.selmode .item .pw .flip{left:4px;right:auto;top:auto;bottom:4px}
 #syncState{cursor:pointer}
 #bkNudge .lnk{margin:0;padding:2px 10px;color:#b45309;border-color:#b45309}
 @media(prefers-color-scheme:dark){#bkNudge .lnk{color:#fbbf24;border-color:#fbbf24}}
@@ -231,11 +241,19 @@ input[type=file]{max-width:100%}
       <select id="fSet" class="g"></select>
       <select id="sort" class="g"><option value="name">Tri : nom</option><option value="price">Tri : prix</option><option value="set">Tri : extension</option><option value="new">Tri : ajout récent</option></select>
     </div>
+    <div class="row"><button type="button" id="selMode" class="g" aria-pressed="false">☑ Sélectionner plusieurs cartes</button></div>
     <label class="mu" id="fAllLbl"><input type="checkbox" id="fAll" disabled> Voir toute l'extension : cartes manquantes grisées <span id="fAllHint">(choisis d'abord une extension)</span></label>
   </div>
   <aside id="prog" class="box" aria-live="polite"></aside>
   <div id="list"></div>
   <button id="moreList" hidden>Afficher plus</button>
+  <div id="selBar" hidden>
+    <span id="selSum"></span>
+    <div class="row">
+      <button type="button" id="selAll">Tout (filtre)</button><button type="button" id="selNone">Aucune</button>
+      <button type="button" class="p" id="selEdit">Modifier…</button><button type="button" id="selDel">Supprimer</button><button type="button" id="selDone">Terminer</button>
+    </div>
+  </div>
   </div>
 </section>
 
@@ -331,6 +349,18 @@ input[type=file]{max-width:100%}
     </div>
     <div id="eMsg" class="mu" aria-live="polite"></div>
     <div class="row acts"><button type="button" id="eCancel">Annuler</button><button class="p" id="eOk">Enregistrer</button></div>
+  </form>
+</div>
+<div id="sdlg" hidden>
+  <form id="sForm" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+    <h2 id="sTitle">Modifier la sélection</h2>
+    <div class="mu" id="sInfo"></div>
+    <div class="row">
+      <label class="g">État<select id="sCond"><option value="">Ne pas changer</option><option value="MT">Mint</option><option value="NM">Near Mint</option><option value="EX">Excellent</option><option value="GD">Good</option><option value="LP">Light Played</option><option value="PL">Played</option><option value="PO">Poor</option></select></label>
+      <label class="g">Foil<select id="sFoil"><option value="">Ne pas changer</option><option value="1">Foil</option><option value="0">Non foil</option></select></label>
+    </div>
+    <div id="sMsg" class="mu" aria-live="polite"></div>
+    <div class="row acts"><button type="button" id="sCancel">Annuler</button><button class="p" id="sOk">Appliquer</button></div>
   </form>
 </div>
 <div id="zoom" hidden><img alt="Carte agrandie"><button type="button" id="zflip" hidden></button></div>
@@ -599,11 +629,27 @@ async function refreshPrices(){
     :`${changed?`${changed} prix modifié(s)`:"Aucun prix n'a changé"} · valeur ≈ ${euro(totalValue())}${changed&&Math.abs(diff)>=.005?` (${diff>0?"+":"−"}${euro(Math.abs(diff))})`:""}${lost?` · ${lost} carte(s) introuvable(s)`:""}`;
   msg.textContent=res;toast(res);refresh();
 }
+/* Sélection multiple (Collection) : cocher des lignes puis modifier l'état / foil ou supprimer en lot */
+const SEL=new Set();
+let selMode=false;
+function selSum(){
+  for(const id of [...SEL])if(!col.has(id))SEL.delete(id);
+  let n=0;for(const id of SEL)n+=col.get(id).qty;
+  $("#selSum").textContent=SEL.size?`${SEL.size} ligne(s) sélectionnée(s) · ${n} carte(s)`:"Touche les cartes pour les sélectionner";
+  $("#selEdit").disabled=$("#selDel").disabled=$("#selNone").disabled=!SEL.size;
+  $("#selDel").classList.remove("arm");$("#selDel").textContent="Supprimer";
+}
+function setSelMode(on){
+  selMode=on;if(!on)SEL.clear();
+  $("#col").classList.toggle("selmode",on);$("#selBar").hidden=!on;
+  $("#selMode").setAttribute("aria-pressed",on);$("#selMode").textContent=on?"☑ Sélection en cours":"☑ Sélectionner plusieurs cartes";
+  selSum();renderList();
+}
 function itemEl(e){
   const k=dfcKey(e),w=pic(e.big||e.img,e.big||e.img,DFC[k]||"");
   const im=w.querySelector("img");
   if(im&&mayDfc(e)&&!(k in DFC)){im.dataset.dfck=k;resolveDfc(k).then(u=>{if(u&&w.isConnected!==false){setBack(w,u)}})}
-  return el("div",{className:"item"},w,
+  const row=el("div",{className:"item"+(SEL.has(e.id)?" sel":"")},w,
     el("div",{className:"i"},el("div",{textContent:e.printed}),
       el("div",{className:"mu",textContent:`${e.set.toUpperCase()} #${e.cn} · ${e.lang.toUpperCase()} · ${e.cond}${e.foil?" · Foil":""} · ${price(e)==null?"prix inconnu":euro(price(e))}`}),
       el("button",{type:"button",className:"lnk",textContent:"✎ Modifier",onclick:()=>openEdit(e)})),
@@ -611,6 +657,14 @@ function itemEl(e){
       el("button",{textContent:"−",ariaLabel:"Retirer",onclick:()=>changeQty(e,-1)}),
       el("b",{textContent:e.qty}),
       el("button",{textContent:"+",ariaLabel:"Ajouter",onclick:()=>changeQty(e,1)})));
+  /* en mode sélection, toucher la ligne (image, boutons…) coche / décoche au lieu d'agir */
+  row.addEventListener("click",ev=>{
+    if(!selMode)return;
+    ev.preventDefault();ev.stopPropagation();
+    if(SEL.has(e.id)){SEL.delete(e.id);row.classList.remove("sel")}else{SEL.add(e.id);row.classList.add("sel")}
+    selSum();
+  },true);
+  return row;
 }
 function missEl(m){
   const c=m.c,f=m.fr;
@@ -720,6 +774,55 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   refresh();
 });
 
+$("#selMode").onclick=()=>setSelMode(!selMode);
+$("#selDone").onclick=()=>setSelMode(false);
+$("#selNone").onclick=()=>{SEL.clear();selSum();renderList()};
+$("#selAll").onclick=()=>{for(const e of filtered())SEL.add(e.id);selSum();renderList()};
+/* Supprimer : deux touches (confirmation), puis « Annuler » pendant 20 s */
+let delArm=null;
+$("#selDel").onclick=async ev=>{
+  const b=ev.currentTarget,ids=[...SEL].filter(id=>col.has(id));if(!ids.length)return;
+  if(!delArm){
+    const n=ids.reduce((a,id)=>a+col.get(id).qty,0);
+    b.classList.add("arm");b.textContent=`Confirmer : supprimer ${n} carte(s)`;
+    delArm=setTimeout(()=>{delArm=null;selSum()},4000);return;
+  }
+  clearTimeout(delArm);delArm=null;
+  const snap=ids.map(id=>({...col.get(id)}));
+  await commitLocal([],ids);SEL.clear();selSum();refresh();
+  toast(`${snap.length} ligne(s) supprimée(s)`,"Annuler",async()=>{await commitLocal(snap,[]);refresh()},20000);
+};
+/* Modifier l'état / le foil de toute la sélection */
+function closeSel(){$("#sdlg").hidden=true}
+$("#selEdit").onclick=()=>{
+  const ids=[...SEL].filter(id=>col.has(id));if(!ids.length)return;
+  $("#sInfo").textContent=`${ids.length} ligne(s), ${ids.reduce((a,id)=>a+col.get(id).qty,0)} carte(s). Ce que tu laisses sur « Ne pas changer » reste tel quel.`;
+  $("#sCond").value="";$("#sFoil").value="";$("#sMsg").textContent="";$("#sOk").disabled=false;$("#sdlg").hidden=false;$("#sCond").focus();
+};
+$("#sCancel").onclick=closeSel;
+$("#sdlg").addEventListener("click",ev=>{if(ev.target.id==="sdlg")closeSel()});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&!$("#sdlg").hidden)closeSel()});
+$("#sForm").onsubmit=async ev=>{
+  ev.preventDefault();
+  const cond=$("#sCond").value,foilV=$("#sFoil").value;
+  if(!cond&&!foilV){$("#sMsg").textContent="Choisis un état ou un foil à appliquer.";return}
+  $("#sOk").disabled=true;
+  const done=[];let skipped=0;
+  try{
+    for(const id of [...SEL]){
+      const e=col.get(id);if(!e)continue;
+      const nc=cond||e.cond,nf=foilV===""?e.foil:foilV==="1",fin=finOf(e);
+      if(nc===e.cond&&nf===e.foil)continue;
+      if(fin&&((nf&&!fin.some(x=>x!=="nonfoil"))||(!nf&&!fin.includes("nonfoil")))){skipped++;continue}
+      const qty=e.qty,oc=e.cond,of=e.foil,nid=await moveCopies(id,qty,nc,nf);
+      done.push({nid,qty,oc,of});
+    }
+  }catch(err){$("#sMsg").textContent="Modification impossible : "+err.message;$("#sOk").disabled=false;refresh();return}
+  closeSel();SEL.clear();selSum();refresh();
+  const txt=`${done.length} ligne(s) modifiée(s)${skipped?` · ${skipped} ignorée(s) (foil impossible pour cette carte)`:""}`;
+  if(!done.length){toast(txt);return}
+  toast(txt,"Annuler",async()=>{try{for(const d of done.reverse())await moveCopies(d.nid,d.qty,d.oc,d.of)}catch(err){toast("Annulation impossible : "+err.message);return}refresh()},20000);
+};
 /* Réglages retenus d'une fois sur l'autre : extension, langue et état de la saisie rapide ; langue et état de l'ajout par extension */
 const QK="grimoire.quick";
 (function(){
