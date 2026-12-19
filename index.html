@@ -206,7 +206,7 @@ input[type=file]{max-width:100%}
     <div class="box">
       <div class="row sbar"><input id="bQ" type="search" class="g" placeholder="🔍 Rechercher une carte par nom (français ou anglais)" autocomplete="off" enterkeyhint="search"><button type="button" id="bClear" aria-label="Effacer la recherche" hidden>✕</button></div>
       <div class="row"><select id="bSort" class="g" aria-label="Tri"><option value="num">Tri : numéro</option><option value="price">Tri : prix</option></select><button type="button" id="bDir">↑ Croissant</button></div>
-      <div class="row"><select id="bRar" class="g" aria-label="Rareté"><option value="">Toutes les raretés</option></select></div>
+      <div class="row"><select id="bRar" class="g" aria-label="Rareté"><option value="">Toutes les raretés</option></select><select id="bOwn" class="g" aria-label="Possession"><option value="">Possédées ou non</option><option value="have">Déjà possédées</option><option value="miss">Pas encore possédées</option></select></div>
       <div class="row"><select id="bType" class="g" aria-label="Type"></select><select id="bSub" class="g" aria-label="Sous-type"></select></div>
       <label class="mu"><input type="checkbox" id="bOnly"> Voir seulement ma sélection</label>
       <div id="bCount" class="mu"></div>
@@ -720,12 +720,23 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   refresh();
 });
 
+/* Réglages retenus d'une fois sur l'autre : extension, langue et état de la saisie rapide ; langue et état de l'ajout par extension */
+const QK="grimoire.quick";
+(function(){
+  const q=ls(QK)||{};
+  const pick=(id,v)=>{const e=$(id);if(v!=null&&[...e.options||[]].some(o=>o.value===v))e.value=v};
+  if(q.set)$("#set").value=q.set;
+  pick("#lang",q.lang);pick("#cond",q.cond);pick("#sLang",q.sLang);
+})();
+const saveQuick=()=>ls(QK,{...(ls(QK)||{}),set:$("#set").value.trim(),lang:$("#lang").value,cond:$("#cond").value,sLang:$("#sLang").value,bLang:$("#bLang").value,bCond:$("#bCond").value});
+for(const id of["#set","#lang","#cond","#sLang","#bLang","#bCond"])$(id).addEventListener("change",saveQuick);
 /* Saisie rapide : les ajouts s'enchaînent sans attendre */
 let quickChain=Promise.resolve();
 $("#quick").onsubmit=ev=>{
   ev.preventDefault();
   const set=$("#set").value.trim(),parts=$("#num").value.trim().split(/\s+/),n=parts.shift();
   if(!set||!n)return;
+  saveQuick();
   let qty=1,foil=$("#foil").checked;
   for(const p of parts){const m=/^x(\d+)$/i.exec(p);if(m)qty=Math.max(1,+m[1]);else if(/^f$/i.test(p))foil=true;else{toast("Option non comprise : "+p);return}}
   const lang=$("#lang").value,cond=$("#cond").value;
@@ -967,7 +978,7 @@ function bump(c,kind,d,lang){
   if(lang)s.lang=lang;
   if(!s.n&&!s.f)B.sel.delete(c.id);
   paint(c);summary();save();
-  if($("#bOnly").checked)renderB();
+  if($("#bOnly").checked||$("#bOwn").value)renderB();
 }
 function renderB(){
   if(!B.set)return;
@@ -978,7 +989,8 @@ function renderB(){
   const tyv=$("#bType").value,sbv=$("#bSub").value;
   const q=norm($("#bQ").value.trim());
   const nameOk=c=>{if(!q)return true;const k=c.collector_number.toLowerCase();let h=norm(c.name);for(const m of B.imgs.values()){const u=frMatch(m,c);if(u&&u.name)h+=" "+norm(u.name)}return words(h,q)};
-  const list=B.cards.filter(c=>nameOk(c)&&(!only||B.sel.has(c.id))&&(!$("#bRar").value||c.rarity===$("#bRar").value)&&typeOk(cardType(c),tyv,sbv)).sort((a,b)=>{
+  const own=$("#bOwn").value,haveOk=c=>!own||((B.rows.get(c.id).owned||0)>0)===(own==="have");
+  const list=B.cards.filter(c=>nameOk(c)&&haveOk(c)&&(!only||B.sel.has(c.id))&&(!$("#bRar").value||c.rarity===$("#bRar").value)&&typeOk(cardType(c),tyv,sbv)).sort((a,b)=>{
     if(B.sort==="price"){
       const x=pv(a),y=pv(b);
       if(x==null||y==null)return x==null&&y==null?cmp(a,b):x==null?1:-1;
@@ -996,11 +1008,15 @@ async function openSet(s,draft){
   $("#bPick").hidden=true;$("#bWork").hidden=false;
   const title=()=>{if(B.set===s)$("#bTitle").replaceChildren(setMark(s.code,`${s.name} (${s.code.toUpperCase()})`))};
   title();if(!ICONS.has(s.code))loadSets().then(title).catch(()=>{});
-  $("#bQ").value="";$("#bClear").hidden=true;
+  $("#bQ").value="";$("#bClear").hidden=true;$("#bOwn").value="";
   $("#bList").replaceChildren();$("#bLog").textContent="";$("#bCount").textContent="";$("#bMsg").textContent="Chargement des cartes…";
   if(draft){
     if(LANGS[draft.lang])$("#bLang").value=draft.lang;
     if([...$("#bCond").options].some(o=>o.value===draft.cond))$("#bCond").value=draft.cond;
+  }else{
+    const q=ls(QK)||{};
+    if(LANGS[q.bLang])$("#bLang").value=q.bLang;
+    if([...$("#bCond").options].some(o=>o.value===q.bCond))$("#bCond").value=q.bCond;
   }
   summary();
   const cards=[];
@@ -1081,6 +1097,7 @@ $("#bQ").addEventListener("keydown",ev=>{if(ev.key==="Enter")ev.target.blur()});
 $("#bClear").onclick=()=>{$("#bQ").value="";$("#bClear").hidden=true;renderB();$("#bQ").focus()};
 $("#bOnly").onchange=renderB;
 $("#bRar").onchange=renderB;
+$("#bOwn").onchange=renderB;
 $("#bType").onchange=()=>{$("#bSub").value="";renderB()};
 $("#bSub").onchange=renderB;
 $("#bChange").onclick=ev=>{
