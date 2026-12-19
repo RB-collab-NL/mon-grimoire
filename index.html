@@ -19,7 +19,8 @@ h1{font-size:1.25rem;margin:0 0 4px}
 h2{font-size:1rem;margin:0 0 10px}
 .mu{color:var(--mu);font-size:.85rem}
 nav{display:flex;gap:6px;margin-top:10px}
-nav button{flex:1;padding:9px 2px;font-size:.9rem}
+nav button{flex:1;min-width:0;padding:9px 2px;font-size:.9rem}
+@media(max-width:359px){nav button{font-size:.66rem;padding:9px 0}}
 button:disabled{opacity:.55}
 button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:9px 11px;min-width:0}
 button{cursor:pointer}
@@ -128,6 +129,7 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
   #toast{left:50%;right:auto;width:min(600px,92vw);transform:translateX(-50%);margin:0}
 }
 @media(hover:hover){button:not(:disabled):hover{border-color:var(--ac)}.brow img,.item img,.tile img{transition:transform .12s}.brow img:hover,.item img:hover{transform:scale(1.03)}}
+input[type=file]{max-width:100%}
 [hidden]{display:none!important}
 </style>
 </head>
