@@ -78,6 +78,9 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 #dForm select,#dForm input,#eForm select,#eForm input{background:var(--bg)}
 #lOut{width:100%;font:.85rem/1.4 ui-monospace,monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px 11px;margin:6px 0;resize:vertical}
 #dForm .acts button,#eForm .acts button{flex:1}
+#pAge .lnk{margin:0 0 0 4px;padding:2px 8px}
+#pAge.warn #pAgeTxt{color:#b45309;font-weight:700}
+@media(prefers-color-scheme:dark){#pAge.warn #pAgeTxt{color:#fbbf24}}
 .lnk{margin-top:4px;padding:4px 10px;font-size:.85rem}
 .dtop{display:flex;gap:12px;margin-bottom:12px}
 .dtop img,.dtop .ph{width:84px;height:117px;border-radius:6px;flex:none;cursor:default;background:var(--bd)}
@@ -132,6 +135,7 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 <header>
   <h1>Mon Grimoire</h1>
   <div class="mu" id="stats">Chargement…</div>
+  <div class="mu" id="pAge" hidden><span id="pAgeTxt"></span> <button type="button" class="lnk" id="pHead">↻ Actualiser</button></div>
   <div class="mu" id="syncState"></div>
   <nav>
     <button data-tab="add" class="on">Ajouter</button>
@@ -404,7 +408,7 @@ async function addCard(c,qty,foil,cond,enCard){
     colors:c.colors||face(c).colors||[],type:c.type_line||face(c).type_line||"",rarity:c.rarity,
     img:imgOf(c,"small"),big:imgOf(c,"normal"),
     eur:num(en.prices&&en.prices.eur),eurFoil:num(en.prices&&(en.prices.eur_foil||en.prices.eur_etched)),
-    foil,cond,fin:c.finishes||null,qty:(old?old.qty:0)+qty,added:Date.now()};
+    foil,cond,fin:c.finishes||null,qty:(old?old.qty:0)+qty,added:Date.now(),pt:Date.now()};
   noteDfc(c);
   await put(e);refresh();
   return e;
@@ -532,6 +536,7 @@ function filtered(){
 function refresh(){
   let n=0,v=0;const sets=new Map();
   for(const e of col.values()){n+=e.qty;v+=(price(e)||0)*e.qty;sets.set(e.set,e.setName)}
+  renderPAge();
   $("#stats").textContent=`${n.toLocaleString("fr-FR")} carte(s) · ${col.size.toLocaleString("fr-FR")} référence(s) · ≈ ${euro(v)}`;
   const s=$("#fSet"),cur=s.value;
   s.replaceChildren(new Option("Toutes extensions",""),...[...sets].sort((a,b)=>a[1].localeCompare(b[1])).map(([k,name])=>new Option(name,k)));
@@ -541,6 +546,47 @@ function refresh(){
   ls.value=sets.has(lc)?lc:"";
   buildList();
   if(!$("#col").hidden)renderList();
+}
+/* Fraîcheur des prix : le prix le plus ancien de la collection (date de l'ajout ou de la dernière actualisation) */
+const PA_KEY="grimoire.pricesAt";
+function renderPAge(){
+  const box=$("#pAge");box.hidden=!col.size;if(!col.size)return;
+  const at=ls(PA_KEY)||0;let min=Infinity;
+  for(const e of col.values())min=Math.min(min,Math.max(e.pt||0,at));
+  const days=Math.floor((Date.now()-min)/864e5),txt=$("#pAgeTxt");
+  txt.textContent=!min?"Prix jamais actualisés":days<1?"Prix à jour (aujourd'hui)":`Prix du ${new Date(min).toLocaleDateString("fr-FR")} (il y a ${days} j)`;
+  txt.title="Date du prix le plus ancien de ta collection";
+  box.classList.toggle("warn",!min||days>=14);
+}
+function totalValue(){let v=0;for(const e of col.values())v+=(price(e)||0)*e.qty;return v}
+let pricing=false;
+async function refreshPrices(){
+  if(pricing||!col.size)return;pricing=true;
+  const btns=[$("#prices"),$("#pHead")],msg=$("#priceMsg"),groups=new Map();
+  for(const e of col.values()){const k=e.set+"/"+e.cn;(groups.get(k)||groups.set(k,[]).get(k)).push(e.id)}
+  const keys=[...groups.keys()],before=totalValue();let changed=0,lost=0,failed=null;
+  btns.forEach(b=>b.disabled=true);
+  try{
+    for(let i=0;i<keys.length;i+=75){
+      const label=`Mise à jour… ${Math.min(i+75,keys.length)} / ${keys.length}`;msg.textContent=label;$("#pHead").textContent=label;
+      const part=keys.slice(i,i+75),identifiers=part.map(k=>{const [set,...rest]=k.split("/");return{set,collector_number:rest.join("/")}});
+      const r=await api(API+"/cards/collection",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({identifiers})});
+      const got=new Set(),puts=[];
+      for(const c of (r&&r.data)||[]){
+        const k=c.set+"/"+c.collector_number;got.add(k);
+        const eur=num(c.prices&&c.prices.eur),foil=num(c.prices&&(c.prices.eur_foil||c.prices.eur_etched));
+        for(const id of groups.get(k)||[]){const e=col.get(id);if(e&&(e.eur!==eur||e.eurFoil!==foil))puts.push({...e,eur,eurFoil:foil})}
+      }
+      lost+=part.filter(k=>!got.has(k)).length;
+      if(puts.length){await commitLocal(puts,[]);changed+=puts.length}
+    }
+    ls(PA_KEY,Date.now());
+  }catch(err){failed=err}
+  pricing=false;btns.forEach(b=>b.disabled=false);$("#pHead").textContent="↻ Actualiser";
+  const diff=totalValue()-before;
+  const res=failed?`Échec : ${failed.message}${changed?` (${changed} prix déjà mis à jour)`:""}`
+    :`${changed?`${changed} prix modifié(s)`:"Aucun prix n'a changé"} · valeur ≈ ${euro(totalValue())}${changed&&Math.abs(diff)>=.005?` (${diff>0?"+":"−"}${euro(Math.abs(diff))})`:""}${lost?` · ${lost} carte(s) introuvable(s)`:""}`;
+  msg.textContent=res;toast(res);refresh();
 }
 function itemEl(e){
   const k=dfcKey(e),w=pic(e.big||e.img,e.big||e.img,DFC[k]||"");
@@ -1223,22 +1269,7 @@ $("#impCsv").onchange=async ev=>{
   msg.textContent=`${ok} ligne(s) importée(s), ${fails.length} échec(s).\n${fails.join("\n")}`;ev.target.disabled=false;ev.target.value="";
   if(added.length)toast(`${ok} ligne(s) importée(s)`,"Annuler",()=>{for(const a of added)remove(a.id,a.qty);msg.textContent="Import annulé."},20000);
 };
-$("#prices").onclick=async ev=>{
-  const btn=ev.target,msg=$("#priceMsg"),groups=new Map();
-  for(const e of col.values()){const k=e.set+"/"+e.cn;(groups.get(k)||groups.set(k,[]).get(k)).push(e.id)}
-  const keys=[...groups.keys()];btn.disabled=true;
-  try{
-    for(let i=0;i<keys.length;i+=75){
-      msg.textContent=`${i} / ${keys.length}…`;
-      const identifiers=keys.slice(i,i+75).map(k=>{const [set,...rest]=k.split("/");return{set,collector_number:rest.join("/")}});
-      const r=await api(API+"/cards/collection",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({identifiers})});
-      for(const c of (r&&r.data)||[])for(const id of groups.get(c.set+"/"+c.collector_number)||[]){
-        const e=col.get(id);if(!e)continue;e.eur=num(c.prices.eur);e.eurFoil=num(c.prices.eur_foil||c.prices.eur_etched);await put(e)}
-    }
-    msg.textContent="Prix actualisés.";
-  }catch(err){msg.textContent="Échec : "+err.message}
-  btn.disabled=false;refresh();
-};
+$("#prices").onclick=refreshPrices;$("#pHead").onclick=refreshPrices;
 
 /* Compte et synchronisation (Supabase) : appels directs à l'API, sans bibliothèque, pour que l'appli démarre aussi hors connexion */
 const SB="https://evddslqrmixebuurmlni.supabase.co",SBKEY="sb_publishable_BJrhCdSjdnH73v7BGLFtLw_bJ0_2SZl";
