@@ -56,7 +56,20 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 #toast{position:fixed;left:12px;right:12px;bottom:12px;max-width:600px;margin:auto;background:#222736;color:#fff;border-radius:10px;padding:12px;display:flex;gap:10px;justify-content:space-between;align-items:center;z-index:5}
 #toast button{background:#fff;color:#222}
 #zoom{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:9}
-#zoom img{max-width:92%;max-height:92%;border-radius:14px}
+#zoom img{max-width:92%;max-height:92%;border-radius:14px;transition:transform .15s}
+#zflip{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:11px 18px;border-radius:24px;background:#fff;color:#222;border:0;font-weight:700;font-size:1rem;box-shadow:0 2px 10px #0008}
+#zflip[hidden]{display:none}
+#zflip svg{width:20px;height:20px}
+.pw{position:relative;flex:none;line-height:0}
+.pw .flip{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:#000b;color:#fff;display:flex;align-items:center;justify-content:center;pointer-events:none;box-shadow:0 0 0 1.5px #fff9}
+.pw .flip[hidden]{display:none}
+.pw .flip svg{width:15px;height:15px}
+.brow .pw{width:min(260px,72%)}
+.brow .pw img,.brow .pw .ph{width:100%}
+.brow .pw .flip{top:8px;right:8px;width:30px;height:30px}
+.brow .pw .flip svg{width:19px;height:19px}
+.tile .pw{display:block}
+.dtop img{cursor:zoom-in}
 #dlg,#edlg{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:8}
 #dForm,#eForm{background:var(--card);border:1px solid var(--bd);border-radius:16px 16px 0 0;padding:16px;width:100%;max-width:520px;max-height:92vh;overflow:auto}
 @media(min-width:600px){#dlg,#edlg{align-items:center}#dForm,#eForm{border-radius:16px}}
@@ -92,11 +105,13 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
   .bcols .bmain{flex:1;min-width:0}
   #bList{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
   #bList .brow{margin:0}
-  .brow img,.brow .ph{width:min(240px,90%)}
+  .brow .pw{width:min(240px,90%)}
   #bBar{bottom:12px}
   #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:10px}
   #list .item{margin:0}
   #list .item img,#list .item .ph{width:168px}
+  #list .item .pw .flip{top:8px;right:8px;width:30px;height:30px}
+  #list .item .pw .flip svg{width:19px;height:19px}
   #prog .t{flex:0 1 auto;font-size:1.5rem;margin-right:12px}
   #prog .n{font-size:1.3rem}
   #prog .pc{font-size:1.3rem}
@@ -303,7 +318,7 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
     <div class="row acts"><button type="button" id="eCancel">Annuler</button><button class="p" id="eOk">Enregistrer</button></div>
   </form>
 </div>
-<div id="zoom" hidden><img alt="Carte agrandie"></div>
+<div id="zoom" hidden><img alt="Carte agrandie"><button type="button" id="zflip" hidden></button></div>
 
 <script>
 "use strict";
@@ -356,6 +371,25 @@ async function getCard(set,num,lang){
 }
 const face=c=>c.card_faces&&c.card_faces[0]||{};
 const imgOf=(c,size)=>(c.image_uris||face(c).image_uris||{})[size]||"";
+/* Verso : cartes à deux faces (transformables, double-face, réversibles) où chaque face a sa propre image */
+const backOf=(c,size)=>c.image_uris?"":((c.card_faces&&c.card_faces[1]&&c.card_faces[1].image_uris)||{})[size]||"";
+const hasBack=c=>!!(backOf(c,"small")||backOf(c,"normal"));
+const FLIP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.5L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.5L20 15.5"/><path d="M20 20v-4.5h-4.5"/></svg>';
+function flipBadge(show){const s=el("span",{className:"flip",title:"Cette carte a deux faces",hidden:!show});s.innerHTML=FLIP;return s}
+function setBack(w,url){const i=w.querySelector("img");if(i){if(url)i.dataset.back=url;else delete i.dataset.back}w.querySelector(".flip").hidden=!url}
+/* Cartes déjà possédées : le verso n'est pas stocké dans la collection, on le retrouve une fois (mémoire locale de l'appareil) */
+const DFC=ls("grimoire.dfc")||{};
+const dfcKey=e=>`${e.set}|${e.cn}|${e.lang}`;
+const mayDfc=e=>(e.type||"").includes(" // ");
+const dfcWait=new Map();
+function resolveDfc(key){
+  if(key in DFC)return Promise.resolve(DFC[key]);
+  if(dfcWait.has(key))return dfcWait.get(key);
+  const [set,cn,lang]=key.split("|");
+  const p=getCard(set,cn,lang).then(c=>{if(!c)return null;DFC[key]=backOf(c,"normal");ls("grimoire.dfc",DFC);return DFC[key]}).catch(()=>null).finally(()=>dfcWait.delete(key));
+  dfcWait.set(key,p);return p;
+}
+function noteDfc(c){DFC[`${c.set}|${c.collector_number}|${c.lang}`]=backOf(c,"normal");ls("grimoire.dfc",DFC)}
 const printed=c=>c.printed_name||(c.card_faces&&c.card_faces.map(f=>f.printed_name).filter(Boolean).join(" // "))||c.name;
 const num=v=>v==null||v===""?null:Number(v);
 
@@ -371,6 +405,7 @@ async function addCard(c,qty,foil,cond,enCard){
     img:imgOf(c,"small"),big:imgOf(c,"normal"),
     eur:num(en.prices&&en.prices.eur),eurFoil:num(en.prices&&(en.prices.eur_foil||en.prices.eur_etched)),
     foil,cond,fin:c.finishes||null,qty:(old?old.qty:0)+qty,added:Date.now()};
+  noteDfc(c);
   await put(e);refresh();
   return e;
 }
@@ -385,9 +420,35 @@ function toast(text,label,action){
   t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,6000);
 }
 function el(tag,props,...kids){const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n}
+function showZoom(front,back){
+  const z=$("#zoom"),im=z.querySelector("img");
+  z.dataset.f=front;z.dataset.b=back||"";z.dataset.side="f";im.style.transform="";im.src=front;
+  setZflip();z.hidden=false;
+  if(back)new Image().src=back;
+}
+function setZflip(){
+  const z=$("#zoom"),b=$("#zflip");b.hidden=!z.dataset.b;
+  b.replaceChildren();b.insertAdjacentHTML("afterbegin",FLIP);b.append(z.dataset.side==="f"?"Voir le verso":"Voir le recto");
+}
+$("#zflip").onclick=ev=>{
+  ev.stopPropagation();
+  const z=$("#zoom"),im=z.querySelector("img"),side=z.dataset.side==="f"?"b":"f";
+  im.style.transform="rotateY(90deg)";
+  setTimeout(()=>{z.dataset.side=side;im.src=side==="f"?z.dataset.f:z.dataset.b;im.style.transform="";setZflip()},150);
+};
 function picture(src,big){
   if(!String(src).startsWith("https://"))return el("div",{className:"ph"});
-  return el("img",{src,loading:"lazy",alt:"",onclick:ev=>{const b=ev.currentTarget.dataset.big||big,u=ev.currentTarget.getAttribute("src")||src;$("#zoom img").src=String(b).startsWith("https://")?b:u;$("#zoom").hidden=false}});
+  return el("img",{src,loading:"lazy",alt:"",onclick:ev=>{
+    const t=ev.currentTarget,b=t.dataset.big||big,u=t.getAttribute("src")||src,f=String(b).startsWith("https://")?b:u;
+    showZoom(f,t.dataset.back||"");
+    const k=t.dataset.dfck;
+    if(k&&!(k in DFC))resolveDfc(k).then(bk=>{if(bk&&!$("#zoom").hidden&&$("#zoom").dataset.f===f){$("#zoom").dataset.b=bk;setZflip();new Image().src=bk}});
+  }});
+}
+/* Image + pastille « deux faces » en haut à droite ; back = URL du verso (même qualité que big) */
+function pic(src,big,back){
+  const p=picture(src,big),w=el("div",{className:"pw"},p,flipBadge(false));
+  setBack(w,back);return w;
 }
 $("#zoom").onclick=()=>$("#zoom").hidden=true;
 const price=e=>e.foil?e.eurFoil:e.eur;
@@ -466,7 +527,10 @@ function refresh(){
   if(!$("#col").hidden)renderList();
 }
 function itemEl(e){
-  return el("div",{className:"item"},picture(e.big||e.img,e.big||e.img),
+  const k=dfcKey(e),w=pic(e.big||e.img,e.big||e.img,DFC[k]||"");
+  const im=w.querySelector("img");
+  if(im&&mayDfc(e)&&!(k in DFC)){im.dataset.dfck=k;resolveDfc(k).then(u=>{if(u&&w.isConnected!==false){setBack(w,u)}})}
+  return el("div",{className:"item"},w,
     el("div",{className:"i"},el("div",{textContent:e.printed}),
       el("div",{className:"mu",textContent:`${e.set.toUpperCase()} #${e.cn} · ${e.lang.toUpperCase()} · ${e.cond}${e.foil?" · Foil":""} · ${price(e)==null?"prix inconnu":euro(price(e))}`}),
       el("button",{type:"button",className:"lnk",textContent:"✎ Modifier",onclick:()=>openEdit(e)})),
@@ -478,7 +542,7 @@ function itemEl(e){
 function missEl(m){
   const c=m.c,f=m.fr;
   return el("div",{className:"item miss"},
-    picture((f&&f.normal)||imgOf(c,"normal")||imgOf(c,"small"),(f&&f.large)||imgOf(c,"large")||imgOf(c,"normal")),
+    pic((f&&f.normal)||imgOf(c,"normal")||imgOf(c,"small"),(f&&f.large)||imgOf(c,"large")||imgOf(c,"normal"),f?f.backL:backOf(c,"large")),
     el("div",{className:"i"},el("div",{textContent:f?f.printed:printed(c)}),
       el("div",{className:"mu",textContent:`${c.set.toUpperCase()} #${c.collector_number} · ${(RAR[c.rarity]||c.rarity)} · Manquante`})));
 }
@@ -498,7 +562,7 @@ async function fetchFull(code){
   try{
     url=q("set:"+code+" lang:fr")+"&include_multilingual=true";
     while(url){const r=await api(url);if(!r)break;
-      for(const c of r.data){learnSubs(cardType(c),printedType(c));const k=c.collector_number.toLowerCase();if(!fr.has(k))fr.set(k,{en:c.name,printed:printed(c),normal:imgOf(c,"normal"),large:imgOf(c,"large")})}
+      for(const c of r.data){learnSubs(cardType(c),printedType(c));const k=c.collector_number.toLowerCase();if(!fr.has(k))fr.set(k,{en:c.name,printed:printed(c),normal:imgOf(c,"normal"),large:imgOf(c,"large"),backL:backOf(c,"large")})}
       url=r.has_more?r.next_page:null}
   }catch(_){}
   const d={cards:cards.map(c=>({c,fr:frMatch(fr,c)}))};
@@ -626,7 +690,7 @@ function showResults(){
   $("#results").replaceChildren(...found.map(c=>{
     const src=imgOf(c,"small");
     const b=el("button",{type:"button",className:"tile",onclick:()=>openDialog(c)});
-    if(src.startsWith("https://"))b.append(el("img",{src,alt:"",loading:"lazy"}));
+    if(src.startsWith("https://"))b.append(el("span",{className:"pw"},el("img",{src,alt:"",loading:"lazy"}),flipBadge(hasBack(c))));
     b.append(el("div",{textContent:printed(c)}),el("div",{className:"mu",textContent:`${c.set_name} · ${c.lang.toUpperCase()}`}));
     return b;
   }));
@@ -657,7 +721,7 @@ function openDialog(c){
   $("#dTitle").textContent=printed(c);
   $("#dInfo").textContent=`${c.set_name} · ${c.set.toUpperCase()} #${c.collector_number}`;
   const src=imgOf(c,"small");
-  $("#dImg").replaceChildren(src.startsWith("https://")?el("img",{src,alt:""}):el("div",{className:"ph"}));
+  $("#dImg").replaceChildren(src.startsWith("https://")?pic(src,imgOf(c,"normal")||src,backOf(c,"normal")):el("div",{className:"ph"}));
   $("#dOk").disabled=false;$("#dlg").hidden=false;$("#dCond").focus();
 }
 function closeDialog(){$("#dlg").hidden=true;dCard=null;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
@@ -797,8 +861,9 @@ function buildRow(c){
   };
   if(hasN)row.vn=mk("Normal","n");
   if(hasF)row.vf=mk("Foil","f");
-  row.img=picture(imgOf(c,"normal")||imgOf(c,"small"),imgOf(c,"large")||imgOf(c,"normal"));
-  row.el=el("div",{className:"brow"},row.img,
+  row.pw=pic(imgOf(c,"normal")||imgOf(c,"small"),imgOf(c,"large")||imgOf(c,"normal"),backOf(c,"large"));
+  row.img=row.pw.firstChild;
+  row.el=el("div",{className:"brow"},row.pw,
     el("div",{className:"i"},el("div",{textContent:c.name}),
       el("div",{className:"mu",textContent:`#${c.collector_number} · ${RAR[c.rarity]||c.rarity} · ${pt}${hasN?"":" · foil uniquement"}`}),row.note,row.lnote),steps);
   return row;
@@ -912,6 +977,7 @@ async function showImgs(){
       const n=u?(u.normal||u.small):(imgOf(c,"normal")||imgOf(c,"small")),b=u?(u.large||u.normal):(imgOf(c,"large")||imgOf(c,"normal"));
       if(n&&r.img.getAttribute("src")!==n)r.img.src=n;
       if(b)r.img.dataset.big=b;
+      setBack(r.pw,u?u.backL:backOf(c,"large"));
       const nm=r.el.querySelector(".i div");if(nm)nm.textContent=(u&&u.name)||c.name;
       r.lnote.textContent=m&&m.size&&!u?`Pas de version « ${LANGS[lang]} » trouvée : image en anglais`:"";
     }
@@ -927,7 +993,7 @@ async function showImgs(){
       const r=await api(url);
       if(tok!==B.tok)return;
       if(!r)break;
-      for(const c of r.data){learnSubs(cardType(c),printedType(c));const k=c.collector_number.toLowerCase();if(!m.has(k))m.set(k,{en:c.name,name:printed(c),small:imgOf(c,"small"),normal:imgOf(c,"normal"),large:imgOf(c,"large")})}
+      for(const c of r.data){learnSubs(cardType(c),printedType(c));const k=c.collector_number.toLowerCase();if(!m.has(k))m.set(k,{en:c.name,name:printed(c),small:imgOf(c,"small"),normal:imgOf(c,"normal"),large:imgOf(c,"large"),backL:backOf(c,"large")})}
       url=r.has_more?r.next_page:null;
     }
     B.imgs.set(lang,m);
