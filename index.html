@@ -79,6 +79,11 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 #dForm select,#dForm input,#eForm select,#eForm input{background:var(--bg)}
 #lOut{width:100%;font:.85rem/1.4 ui-monospace,monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px 11px;margin:6px 0;resize:vertical}
 #dForm .acts button,#eForm .acts button{flex:1}
+#syncState{cursor:pointer}
+#bkNudge .lnk{margin:0;padding:2px 10px;color:#b45309;border-color:#b45309}
+@media(prefers-color-scheme:dark){#bkNudge .lnk{color:#fbbf24;border-color:#fbbf24}}
+#bkInfo.warn,#restoreInfo.warn{color:#b45309;font-weight:700}
+@media(prefers-color-scheme:dark){#bkInfo.warn,#restoreInfo.warn{color:#fbbf24}}
 #pAge .lnk{margin:0 0 0 4px;padding:2px 8px}
 #pAge.warn #pAgeTxt{color:#b45309;font-weight:700}
 @media(prefers-color-scheme:dark){#pAge.warn #pAgeTxt{color:#fbbf24}}
@@ -99,7 +104,8 @@ button.p,nav button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 @media(min-width:900px){
   header,main{max-width:1400px;padding:16px 24px}
   header{display:grid;grid-template-columns:1fr auto;column-gap:24px;align-items:center}
-  header nav{grid-column:2;grid-row:1/span 3;margin:0}
+  header>:not(nav){grid-column:1}
+  header nav{grid-column:2;grid-row:1/span 6;margin:0}
   header nav button{flex:none;padding:10px 22px;font-size:1rem}
   h1{font-size:1.5rem}
   #add{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 20px;align-items:start}
@@ -138,7 +144,8 @@ input[type=file]{max-width:100%}
   <h1>Mon Grimoire</h1>
   <div class="mu" id="stats">Chargement…</div>
   <div class="mu" id="pAge" hidden><span id="pAgeTxt"></span> <button type="button" class="lnk" id="pHead">↻ Actualiser</button></div>
-  <div class="mu" id="syncState"></div>
+  <div class="mu" id="bkNudge" hidden><button type="button" class="lnk" id="bkGo"></button></div>
+  <div class="mu" id="syncState" role="button" tabindex="0" title="Touche pour synchroniser"></div>
   <nav>
     <button data-tab="add" class="on">Ajouter</button>
     <button data-tab="bulk">Extension</button>
@@ -262,6 +269,7 @@ input[type=file]{max-width:100%}
     <h2>Sauvegarde et transfert PC ↔ mobile</h2>
     <p class="mu">La collection est stockée sur cet appareil, dans ce navigateur. Exporte une sauvegarde régulièrement. Pour la transférer, restaure le fichier sur l'autre appareil.</p>
     <div class="row"><button class="p" id="expJson">Exporter la sauvegarde</button><button id="expCsv">Exporter en CSV (Excel)</button></div>
+    <p class="mu" id="bkInfo"></p>
   </div>
   <div class="box" id="lstBox">
     <h2>Exporter une liste (Moxfield, Cardmarket)</h2>
@@ -278,6 +286,7 @@ input[type=file]{max-width:100%}
     <h2>Restaurer une sauvegarde</h2>
     <p class="mu">Remplace la collection de cet appareil.</p>
     <input type="file" id="impJson" accept=".json">
+    <p class="mu" id="restoreInfo" style="white-space:pre-line" hidden></p>
     <div class="row"><button id="doRestore" hidden></button></div>
   </div>
   <div class="box">
@@ -538,7 +547,7 @@ function filtered(){
 function refresh(){
   let n=0,v=0;const sets=new Map();
   for(const e of col.values()){n+=e.qty;v+=(price(e)||0)*e.qty;sets.set(e.set,e.setName)}
-  renderPAge();
+  renderPAge();renderBackup();
   $("#stats").textContent=`${n.toLocaleString("fr-FR")} carte(s) · ${col.size.toLocaleString("fr-FR")} référence(s) · ≈ ${euro(v)}`;
   const s=$("#fSet"),cur=s.value;
   s.replaceChildren(new Option("Toutes extensions",""),...[...sets].sort((a,b)=>a[1].localeCompare(b[1])).map(([k,name])=>new Option(name,k)));
@@ -1194,7 +1203,29 @@ $("#eForm").onsubmit=async ev=>{
 /* Export / import */
 function download(name,text,type){const a=el("a",{href:URL.createObjectURL(new Blob([text],{type})),download:name});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 const today=()=>new Date().toISOString().slice(0,10);
-$("#expJson").onclick=()=>download(`grimoire-${today()}.json`,JSON.stringify({app:"grimoire",cards:[...col.values()]}),"application/json");
+const BK_KEY="grimoire.lastBackup";
+$("#expJson").onclick=()=>{
+  download(`grimoire-${today()}.json`,JSON.stringify({app:"grimoire",exported:new Date().toISOString(),cards:[...col.values()]}),"application/json");
+  ls(BK_KEY,Date.now());renderBackup();
+};
+/* État de la sauvegarde : dernière exportation et nombre de modifications depuis */
+function backupState(){
+  const at=ls(BK_KEY)||0;let k=0;
+  for(const e of col.values())if((e.upd||0)>at)k++;
+  for(const d of deadM.values())if((d.upd||0)>at)k++;
+  const days=at?Math.floor((Date.now()-at)/864e5):null;
+  return{at,k,days,stale:col.size>0&&(!at||days>=14||k>=50)};
+}
+function renderBackup(){
+  const b=backupState(),info=$("#bkInfo"),nudge=$("#bkNudge");
+  info.textContent=!b.at?(col.size?"Aucune sauvegarde exportée depuis cet appareil.":"Aucune sauvegarde pour l'instant."):
+    `Dernière sauvegarde : ${new Date(b.at).toLocaleDateString("fr-FR")} (${b.days<1?"aujourd'hui":"il y a "+b.days+" j"}) · ${b.k?b.k+" modification(s) depuis":"rien de nouveau depuis"}.`;
+  info.classList.toggle("warn",b.stale);
+  /* Rappel dans l'en-tête seulement sans compte en ligne (le compte garde déjà une copie) */
+  nudge.hidden=!(b.stale&&!ses);
+  $("#bkGo").textContent=!b.at?"💾 Pas encore de sauvegarde : exporter":`💾 Dernière sauvegarde il y a ${b.days} j${b.k?` · ${b.k} modif.`:""} : exporter`;
+}
+$("#bkGo").onclick=()=>{document.querySelector("[data-tab=save]").click();$("#expJson").scrollIntoView({block:"center"});$("#expJson").focus()};
 $("#expCsv").onclick=()=>{
   const q=v=>`"${String(v==null?"":v).replace(/"/g,'""')}"`;
   const rows=[["Quantité","Nom","Nom imprimé","Code extension","Extension","Numéro","Langue","Foil","État","Prix EUR"],
@@ -1227,14 +1258,22 @@ $("#lCopy").onclick=async()=>{
 $("#lDl").onclick=()=>download(`grimoire-liste-${$("#lFmt").value}-${today()}.txt`,$("#lOut").value+"\n","text/plain");
 function valid(e){return e&&["id","set","setName","cn","lang","name","printed","type","cond"].every(k=>typeof e[k]==="string")&&Array.isArray(e.colors)&&Number.isInteger(e.qty)&&e.qty>0&&[e.eur,e.eurFoil].every(v=>v==null||typeof v==="number")}
 $("#impJson").onchange=async ev=>{
-  const f=ev.target.files[0],b=$("#doRestore");b.hidden=true;if(!f)return;
+  const f=ev.target.files[0],b=$("#doRestore"),info=$("#restoreInfo");b.hidden=true;info.hidden=true;if(!f)return;
   try{
     const d=JSON.parse(await f.text());
     if(d.app!=="grimoire"||!Array.isArray(d.cards)||!d.cards.every(valid))throw 0;
+    const keep=new Set(d.cards.map(e=>e.id));let add=0,chg=0,same=0,nNew=0,nOld=0;
+    for(const e of d.cards){nNew+=e.qty;const o=col.get(e.id);if(!o)add++;else if(o.qty!==e.qty)chg++;else same++}
+    for(const e of col.values())nOld+=e.qty;
+    const gone=[...col.keys()].filter(id=>!keep.has(id)).length;
+    info.textContent=`${d.exported?"Sauvegarde du "+new Date(d.exported).toLocaleDateString("fr-FR")+" : ":"Sauvegarde : "}${nNew} carte(s), ${d.cards.length} référence(s).\n`+
+      `Ta collection actuelle : ${nOld} carte(s), ${col.size} référence(s).\n`+
+      `Après remplacement : ${add} nouvelle(s), ${chg} quantité(s) différente(s), ${same} identique(s)`+(gone?`, ${gone} référence(s) supprimée(s) (absentes de la sauvegarde).`:".");
+    info.classList.toggle("warn",gone>0&&nNew<nOld);info.hidden=false;
     b.textContent=`Remplacer ma collection par ces ${d.cards.length} référence(s)`;b.hidden=false;
     b.onclick=async()=>{
-      const old=[...col.values()].map(x=>({...x})),oldIds=new Set(old.map(x=>x.id)),keep=new Set(d.cards.map(e=>e.id));
-      await commitLocal(d.cards,[...col.keys()].filter(id=>!keep.has(id)));b.hidden=true;ev.target.value="";refresh();
+      const old=[...col.values()].map(x=>({...x})),oldIds=new Set(old.map(x=>x.id));
+      await commitLocal(d.cards,[...col.keys()].filter(id=>!keep.has(id)));b.hidden=true;info.hidden=true;ev.target.value="";refresh();
       toast(`Sauvegarde restaurée : ${d.cards.length} référence(s)`,"Annuler",async()=>{
         await commitLocal(old,[...col.keys()].filter(id=>!oldIds.has(id)));refresh();toast("Restauration annulée : ta collection d'avant est revenue")},20000)};
   }catch(_){toast("Ce fichier n'est pas une sauvegarde valide.")}
@@ -1312,17 +1351,25 @@ async function sbRest(path,opt={},retry=true){
   if(!r.ok){let m="";try{m=JSON.parse(txt).message}catch(_){}throw Object.assign(new Error(m||("Erreur serveur "+r.status)),{status:r.status})}
   try{return txt?JSON.parse(txt):null}catch(_){return null}
 }
+let syncKind="off";
 function setSyncState(kind,detail){
+  syncKind=kind;
   const hhmm=lastSyncAt?" à "+lastSyncAt.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"";
-  $("#syncState").textContent={off:"☁️ Non connecté",busy:"☁️ Synchronisation…",ok:"☁️ Synchronisé"+hhmm,
-    offline:"☁️ Hors connexion : modifications gardées sur l'appareil",ask:"☁️ Un choix t'attend dans l'onglet Sauvegarde",err:"☁️ Erreur : "+(detail||"")}[kind]||"";
+  const base={off:"☁️ Non connecté : touche pour te connecter",busy:"☁️ Synchronisation…",ok:"☁️ Synchronisé"+hhmm,
+    offline:"☁️ Hors connexion : modifications gardées sur l'appareil",ask:"☁️ Un choix t'attend dans l'onglet Sauvegarde",err:"☁️ Erreur : "+(detail||"")+" (touche pour réessayer)"}[kind]||"";
+  const el_=$("#syncState");el_.textContent=base;
+  /* modifications pas encore envoyées */
+  if(kind!=="busy"&&kind!=="off"&&kind!=="ask")idbKeys("outbox").then(ids=>{if(syncKind===kind&&ids.length)el_.textContent=base+` · ${ids.length} modification(s) en attente`}).catch(()=>{});
 }
+$("#syncState").onclick=()=>{if(ses&&!askPending)syncNow();else{document.querySelector("[data-tab=save]").click();window.scrollTo({top:0})}};
+$("#syncState").onkeydown=ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();ev.target.click()}};
 function renderAcct(){
   $("#aForm").hidden=!!ses||recovering;
   $("#acctIn").hidden=!ses||askPending||recovering;
   $("#acctAsk").hidden=!askPending;
   $("#acctNew").hidden=!recovering;
   if(ses)$("#aWho").textContent=ses.mail||"";
+  renderBackup();
   if(!ses)setSyncState("off");else if(askPending)setSyncState("ask");
 }
 function signOutLocal(msg){
