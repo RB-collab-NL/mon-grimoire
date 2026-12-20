@@ -1205,9 +1205,15 @@ function bump(c,kind,d,lang){
   if(lang)s.lang=lang;
   if(!s.n&&!s.f)B.sel.delete(c.id);
   paint(c);summary();save();
-  if($("#bOnly").checked||$("#bOwn").value)renderB();
+  if($("#bOnly").checked)renderB();
 }
+/* Reconstruire la liste ne doit jamais faire remonter la page : on garde la position de défilement */
 function renderB(){
+  const y=window.scrollY;renderB0();
+  void document.body.offsetHeight;
+  if(Math.abs(window.scrollY-y)>1)window.scrollTo(0,y);
+}
+function renderB0(){
   if(!B.set)return;
   fillSubs($("#bSub"),$("#bType").value,B.cards.map(cardType));
   const only=$("#bOnly").checked;
