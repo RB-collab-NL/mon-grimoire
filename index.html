@@ -159,10 +159,16 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 #dForm select,#dForm input,#eForm select,#eForm input,#sForm select{background:var(--bg)}
 #lOut,#xOut{width:100%;font:.85rem/1.4 ui-monospace,monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px 11px;margin:6px 0;resize:vertical}
 #dForm .acts button,#eForm .acts button,#sForm .acts button{flex:1}
-#selBar{position:sticky;bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 8px);z-index:3;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-top:8px;box-shadow:0 2px 10px #0003}
-#selBar span{display:block;font-weight:700;margin-bottom:6px}
-#selBar .row{gap:6px}
-#selBar button{flex:1 1 auto;padding:9px 10px}
+#selBar,#wSelBar{position:sticky;bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 8px);z-index:3;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-top:8px;box-shadow:0 2px 10px #0003}
+#selBar span,#wSelBar span{display:block;font-weight:700;margin-bottom:6px}
+#selBar .row,#wSelBar .row{gap:6px}
+#selBar button,#wSelBar button{flex:1 1 auto;padding:9px 10px}
+#wishView.selmode .wtile{position:relative;cursor:pointer}
+#wishView.selmode .wtile::after{content:"";position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:50%;border:2px solid var(--ac);background:var(--card);box-sizing:border-box;z-index:2;pointer-events:none}
+#wishView.selmode .wtile.sel{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}
+#wishView.selmode .wtile.sel::after{content:"✓";background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+#wishView.selmode .wtile .pw .flip{left:4px;right:auto;top:auto;bottom:4px}
+#wishView.selmode .wtile .pw img,#wishView.selmode .wtile .pw .ph{cursor:pointer}
 #selDel.arm{background:#b3261e;color:#fff;border-color:#b3261e}
 #col.selmode .item:not(.miss){position:relative;cursor:pointer}
 #col.selmode .item:not(.miss)::after{content:"";position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;border:2px solid var(--ac);background:var(--card);box-sizing:border-box;z-index:2}
@@ -332,11 +338,20 @@ input[type=file]{max-width:100%}
     <div class="box">
       <div class="row sbar"><input id="wText" type="search" class="g" placeholder="🔍 Chercher dans mes souhaits" autocomplete="off" enterkeyhint="search"></div>
       <div class="row"><select id="wSort" class="g" aria-label="Tri des souhaits"><option value="set">Tri : extension</option><option value="price">Tri : prix</option><option value="name">Tri : nom</option><option value="new">Tri : ajout récent</option></select><button type="button" id="wClear">Vider la liste</button></div>
-      <div class="row"><button type="button" id="wExport" class="p g">⬆ Exporter</button><button type="button" id="wGuide" class="g">? Guide</button></div>
+      <div class="row"><button type="button" id="wSelMode" class="g" aria-pressed="false">☑ Sélectionner plusieurs cartes</button></div>
+      <div class="row"><button type="button" id="wExport" class="p g">⬆ Exporter tout</button><button type="button" id="wGuide" class="g">? Guide</button></div>
       <div class="row"><span class="mu">Cartes par ligne</span><div id="wCols" role="group" aria-label="Cartes par ligne"><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button></div></div>
     </div>
     <div id="wList"></div>
     <button type="button" id="wMore" hidden>Afficher plus</button>
+    <div id="wSelBar" hidden>
+      <span id="wSelSum"></span>
+      <div class="row">
+        <button type="button" id="wSelAll">Tout (filtre)</button><button type="button" id="wSelNone">Aucune</button>
+        <button type="button" class="p" id="wSelExp">⬆ Exporter</button><button type="button" id="wSelOk">✓ Reçues</button>
+        <button type="button" id="wSelDel">Retirer</button><button type="button" id="wSelDone">Terminer</button>
+      </div>
+    </div>
   </div>
   <div class="cmain" id="colMain">
   <div class="box">
@@ -1436,27 +1451,74 @@ const wp=e=>e.eur??e.eurFoil??0;
 function setView(w){
   wishOpen=w;$("#vCol").classList.toggle("on",!w);$("#vWish").classList.toggle("on",w);
   $("#colMain").hidden=w;$("#wishView").hidden=!w;
-  if(w){wShown=60;renderWish()}else{setSelMode(false);refresh()}
+  if(w){wShown=60;renderWish()}else{setWSelMode(false);setSelMode(false);refresh()}
 }
 $("#vCol").onclick=()=>setView(false);
 $("#vWish").onclick=()=>setView(true);
 for(const id of ["wText","wSort"])$("#"+id).addEventListener("input",()=>{wShown=60;renderWish()});
 $("#wText").addEventListener("keydown",ev=>{if(ev.key==="Enter")ev.target.blur()});
 $("#wMore").onclick=()=>{wShown+=60;renderWish()};
+function wishFiltered(){
+  const t=norm($("#wText").value.trim()),o=$("#wSort").value;
+  return [...wish.values()].filter(e=>words(norm(e.printed+" "+e.name),t)).sort(o==="price"?(x,y)=>wp(y)-wp(x):o==="name"?(x,y)=>x.printed.localeCompare(y.printed,"fr"):o==="new"?(x,y)=>y.added-x.added:(x,y)=>x.set.localeCompare(y.set)||x.cn.localeCompare(y.cn,undefined,{numeric:true}));
+}
+/* Sélection multiple (Souhaits) : cocher des cartes puis exporter / marquer reçues / retirer seulement celles-là */
+const WSEL=new Set();
+let wSelMode=false;
+const wselList=()=>[...WSEL].map(id=>wish.get(id)).filter(Boolean);
+function wselSum(){
+  for(const id of [...WSEL])if(!wish.has(id))WSEL.delete(id);
+  const l=wselList();let n=0,c=0;for(const e of l){n+=e.want;c+=wp(e)*e.want}
+  $("#wSelSum").textContent=l.length?`${l.length} carte(s) choisie(s) · ${n} exemplaire(s) · ≈ ${euro(c)}`:"Touche les cartes à chercher maintenant";
+  $("#wSelExp").disabled=$("#wSelOk").disabled=$("#wSelDel").disabled=$("#wSelNone").disabled=!l.length;
+  $("#wSelDel").classList.remove("arm");$("#wSelDel").textContent="Retirer";
+}
+function setWSelMode(on){
+  wSelMode=on;if(!on)WSEL.clear();
+  $("#wishView").classList.toggle("selmode",on);$("#wSelBar").hidden=!on;
+  $("#wSelMode").setAttribute("aria-pressed",on);$("#wSelMode").textContent=on?"☑ Sélection en cours":"☑ Sélectionner plusieurs cartes";
+  wselSum();renderWish();
+}
+$("#wSelMode").onclick=()=>setWSelMode(!wSelMode);
+$("#wSelDone").onclick=()=>setWSelMode(false);
+$("#wSelNone").onclick=()=>{WSEL.clear();wselSum();renderWish()};
+$("#wSelAll").onclick=()=>{for(const e of wishFiltered())WSEL.add(e.id);wselSum();renderWish()};
+$("#wSelExp").onclick=()=>openExport(wselList());
+$("#wSelDel").onclick=ev=>{
+  const b=ev.currentTarget,l=wselList();if(!l.length)return;
+  if(!b.classList.contains("arm")){b.classList.add("arm");b.textContent=`Retirer ${l.length} ? Retouche`;setTimeout(()=>{b.classList.remove("arm");b.textContent="Retirer"},4000);return}
+  const old=l.map(x=>({...x}));WSEL.clear();
+  commitLocal([],old.map(x=>x.id)).then(()=>{refresh();toast(`${old.length} souhait(s) retiré(s)`,"Annuler",()=>commitLocal(old,[]).then(refresh),20000)});
+};
+$("#wSelOk").onclick=async()=>{
+  const l=wselList();if(!l.length)return;
+  const puts=[],dels=[],undoP=[],undoD=[],mine=new Map();
+  for(const e of l){
+    const pl=acqPlan(e,mine);puts.push(...pl.puts);dels.push(...pl.dels);
+  }
+  const snap=l.map(x=>({...x})),touched=[...mine.keys()].map(id=>({id,old:col.get(id)}));
+  WSEL.clear();
+  await commitLocal(puts,dels);refresh();
+  toast(`${l.length} carte(s) ajoutée(s) à ta collection`,"Annuler",()=>{
+    const back=[...snap],rm=[];
+    for(const t of touched){if(t.old)back.push(t.old);else rm.push(t.id)}
+    commitLocal(back,rm).then(refresh);
+  },10000);
+};
 function renderWish(){
   $("#wCnt").textContent=wish.size||"";
   if(!wishOpen)return;
   let n=0,cost=0;for(const e of wish.values()){n+=e.want;cost+=wp(e)*e.want}
   $("#wSum").replaceChildren(wish.size?el("span",{},el("b",{textContent:`${n} carte(s) souhaitée(s)`}),` · ≈ `,el("b",{textContent:euro(cost)}),` pour toutes les avoir`):"Ta liste de souhaits est vide. Dans l'onglet Extension, touche ♡ sur une carte, ou ajoute toutes les cartes manquantes d'un coup.");
-  $("#wClear").hidden=!wish.size;$("#wExport").disabled=!wish.size;
-  const t=norm($("#wText").value.trim()),o=$("#wSort").value;
-  const a=[...wish.values()].filter(e=>words(norm(e.printed+" "+e.name),t)).sort(o==="price"?(x,y)=>wp(y)-wp(x):o==="name"?(x,y)=>x.printed.localeCompare(y.printed,"fr"):o==="new"?(x,y)=>y.added-x.added:(x,y)=>x.set.localeCompare(y.set)||x.cn.localeCompare(y.cn,undefined,{numeric:true}));
+  $("#wClear").hidden=!wish.size;$("#wExport").disabled=!wish.size;$("#wSelMode").disabled=!wish.size&&!wSelMode;
+  wselSum();
+  const a=wishFiltered();
   $("#wList").replaceChildren(...a.slice(0,wShown).map(wishEl));
   $("#wMore").hidden=a.length<=wShown;
 }
 function wishEl(e){
   const w=entryPic(e),pr=e.eur??e.eurFoil;
-  return el("div",{className:"wtile"},w,
+  const tile=el("div",{className:"wtile"+(WSEL.has(e.id)?" sel":"")},w,
     el("div",{className:"nm",textContent:e.printed,title:e.printed}),
     el("div",{className:"mu",textContent:`${e.set.toUpperCase()} #${e.cn} · ${e.lang.toUpperCase()}`}),
     el("div",{className:"mu",textContent:`${pr==null?"prix inconnu":euro(pr)}${e.eur==null&&e.eurFoil!=null?" (foil)":""}`}),
@@ -1466,14 +1528,22 @@ function wishEl(e){
     el("div",{className:"wact"},
       wbtn("ok","✓","Reçue",()=>acquireWish(e),"J'ai reçu cette carte : l'ajouter à ma collection"),
       wbtn("","✕","Retirer",()=>dropWish(e),"Retirer des souhaits")));
+  /* en mode sélection, toucher la carte coche / décoche au lieu d'agir */
+  tile.addEventListener("click",ev=>{
+    if(!wSelMode)return;
+    ev.preventDefault();ev.stopPropagation();
+    if(WSEL.has(e.id)){WSEL.delete(e.id);tile.classList.remove("sel")}else{WSEL.add(e.id);tile.classList.add("sel")}
+    wselSum();
+  },true);
+  return tile;
 }
 function wbtn(cls,ic,txt,fn,tip){const b=el("button",{type:"button",className:cls,title:tip,ariaLabel:tip,onclick:fn});b.append(ic+" ");b.append(el("span",{className:"t",textContent:txt}));return b}
 /* ---- Export des souhaits + guide ---- */
 const wishAll=()=>[...wish.values()].sort((x,y)=>x.set.localeCompare(y.set)||x.cn.localeCompare(y.cn,undefined,{numeric:true}));
 const foilOnly=e=>!!(e.fin&&e.fin.length&&!e.fin.includes("nonfoil"));
 const csvCell=v=>{v=String(v??"");return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-function wishExport(fmt){
-  const a=wishAll();
+function wishExport(fmt,list){
+  const a=(list||wishAll()).slice().sort((x,y)=>x.set.localeCompare(y.set)||x.cn.localeCompare(y.cn,undefined,{numeric:true}));
   if(fmt==="full")return {text:a.map(e=>`${e.want} ${e.name} (${e.set.toUpperCase()}) ${e.cn}${foilOnly(e)?" *F*":""}`).join("\n"),lines:a.length,ext:"txt"};
   if(fmt==="csv"){
     const head="Quantite,Nom,Code extension,Extension,Numero,Langue,Foil,Prix EUR";
@@ -1482,15 +1552,16 @@ function wishExport(fmt){
   const m=new Map();for(const e of a)m.set(e.name,(m.get(e.name)||0)+e.want);
   return {text:[...m].map(([n,q])=>`${q} ${n}`).join("\n"),lines:m.size,ext:"txt"};
 }
+let XLIST=null;
 function renderExport(){
-  const fmt=$("#xFmt").value,r=wishExport(fmt);
-  let n=0,cost=0;for(const e of wish.values()){n+=e.want;cost+=wp(e)*e.want}
+  const fmt=$("#xFmt").value,r=wishExport(fmt,XLIST);
+  let n=0,cost=0;for(const e of XLIST||wish.values()){n+=e.want;cost+=wp(e)*e.want}
   $("#xOut").value=r.text.replace(/^\ufeff/,"");
-  $("#xInfo").textContent=`${n} carte(s) sur ${r.lines} ligne(s) · ≈ ${euro(cost)} · noms en anglais (comme sur les sites marchands)`;
+  $("#xInfo").textContent=`${XLIST?"Sélection : ":""}${n} carte(s) sur ${r.lines} ligne(s) · ≈ ${euro(cost)} · noms en anglais (comme sur les sites marchands)`;
   $("#xMsg").textContent="";
 }
-function openExport(){if(!wish.size)return;$("#gdlg").hidden=true;renderExport();$("#xdlg").hidden=false;$("#xCopy").focus()}
-$("#wExport").onclick=openExport;
+function openExport(list){XLIST=Array.isArray(list)&&list.length?list:null;if(!wish.size)return;$("#gdlg").hidden=true;renderExport();$("#xdlg").hidden=false;$("#xCopy").focus()}
+$("#wExport").onclick=()=>openExport();
 $("#xFmt").onchange=renderExport;
 $("#xClose").onclick=()=>$("#xdlg").hidden=true;
 $("#xdlg").addEventListener("click",ev=>{if(ev.target===ev.currentTarget)ev.currentTarget.hidden=true});
@@ -1499,7 +1570,7 @@ $("#xCopy").onclick=async()=>{
   try{await navigator.clipboard.writeText(t.value);$("#xMsg").textContent="✅ Liste copiée : colle-la sur le site marchand."}
   catch(_){t.focus();t.select();try{document.execCommand("copy");$("#xMsg").textContent="✅ Liste copiée : colle-la sur le site marchand."}catch(__){$("#xMsg").textContent="Copie impossible : sélectionne le texte et copie-le à la main."}}
 };
-$("#xSave").onclick=()=>{const r=wishExport($("#xFmt").value);download(`souhaits-grimoire-${today()}.${r.ext}`,r.text,r.ext==="csv"?"text/csv":"text/plain");$("#xMsg").textContent="Fichier téléchargé."};
+$("#xSave").onclick=()=>{const r=wishExport($("#xFmt").value,XLIST);download(`souhaits-grimoire-${today()}.${r.ext}`,r.text,r.ext==="csv"?"text/csv":"text/plain");$("#xMsg").textContent="Fichier téléchargé."};
 const GUIDE=[
  {k:"Cardmarket",steps:[
   "Dans Mon Grimoire : Collection, puis ♡ Souhaits, puis Exporter. Garde le format « quantité + nom », touche Copier.",
@@ -1541,16 +1612,22 @@ function renderGuide(){
 function openGuide(){$("#xdlg").hidden=true;renderGuide();$("#gdlg").hidden=false}
 $("#wGuide").onclick=openGuide;$("#xGuide").onclick=openGuide;
 $("#gClose").onclick=()=>$("#gdlg").hidden=true;
-$("#gExport").onclick=()=>{if(!wish.size){$("#gdlg").hidden=true;toast("Ta liste de souhaits est vide : ajoute d'abord des cartes.");return}openExport()};
+$("#gExport").onclick=()=>{if(wSelMode&&WSEL.size){openExport(wselList());return}if(!wish.size){$("#gdlg").hidden=true;toast("Ta liste de souhaits est vide : ajoute d'abord des cartes.");return}openExport()};
 $("#gdlg").addEventListener("click",ev=>{if(ev.target===ev.currentTarget)ev.currentTarget.hidden=true});
 function wantQty(e,d){commitLocal([{...e,want:e.want+d}],[]).then(refresh)}
 function dropWish(e){const old={...e};commitLocal([],[e.id]).then(()=>{refresh();toast(`${old.printed} retirée des souhaits`,"Annuler",()=>commitLocal([old],[]).then(refresh))})}
-async function acquireWish(e){
+/* plan d'ajout à la collection d'une carte souhaitée reçue : 1 exemplaire NM (foil si seulement foil) ; `mine` cumule les quantités déjà prévues */
+function acqPlan(e,mine){
   const foil=!!(e.fin&&!e.fin.includes("nonfoil")),cond="NM",pid=e.id.slice(2),id=`${pid}|${foil?1:0}|${cond}`;
-  const old=col.get(id),prev={...e};
+  const base=mine&&mine.has(id)?mine.get(id):col.get(id);
   const ne={id,set:e.set,setName:e.setName,cn:e.cn,lang:e.lang,name:e.name,printed:e.printed,colors:e.colors||[],type:e.type||"",rarity:e.rarity,img:e.img,big:e.big,
-    eur:e.eur,eurFoil:e.eurFoil,foil,cond,fin:e.fin||null,qty:(old?old.qty:0)+1,added:Date.now(),pt:e.pt||Date.now()};
-  await commitLocal(e.want>1?[ne,{...e,want:e.want-1}]:[ne],e.want>1?[]:[e.id]);refresh();
+    eur:e.eur,eurFoil:e.eurFoil,foil,cond,fin:e.fin||null,qty:(base?base.qty:0)+1,added:Date.now(),pt:e.pt||Date.now()};
+  if(mine)mine.set(id,ne);
+  return {id,ne,puts:e.want>1?[ne,{...e,want:e.want-1}]:[ne],dels:e.want>1?[]:[e.id],foil,cond};
+}
+async function acquireWish(e){
+  const pl=acqPlan(e),{id,ne,foil,cond}=pl,old=col.get(id),prev={...e};
+  await commitLocal(pl.puts,pl.dels);refresh();
   toast(`${e.printed} ajoutée à ta collection (${cond}${foil?", foil":""})`,"Annuler",()=>commitLocal(old?[prev,old]:[prev],old?[]:[id]).then(refresh),10000);
 }
 $("#wClear").onclick=()=>{
