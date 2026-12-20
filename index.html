@@ -58,9 +58,22 @@ button.stat:active{transform:scale(.97)}
 .brow .heart.on{color:var(--ac);border-color:var(--ac);font-weight:700}
 #wSum{font-size:1rem}
 #wSum b{font-size:1.25rem}
-#wList .item .i .row{margin:6px 0 0;gap:6px}
-#wList .item .i .lnk{margin:0;padding:8px 12px}
-#wList .item .i .lnk.p{background:var(--ac);border-color:var(--ac);color:#fff}
+#wList{display:grid;grid-template-columns:repeat(var(--wc,2),minmax(0,1fr));gap:8px;margin-bottom:8px}
+.wtile{container-type:inline-size;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--card);border:1px solid var(--bd);border-radius:10px;min-width:0}
+.wtile .pw{width:100%}
+.wtile .pw img,.wtile .pw .ph{width:100%;height:auto;aspect-ratio:488/680;border-radius:6px;background:var(--bd);display:block;cursor:zoom-in}
+.wtile .nm{font-size:.88rem;font-weight:600;line-height:1.2;min-height:2.4em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.wtile .mu{font-size:.74rem;line-height:1.25;overflow-wrap:anywhere}
+.wtile .wq{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.wtile .wq button{width:34px;padding:6px 0}
+.wtile .wq b{flex:1;text-align:center}
+.wtile .wact{display:flex;gap:6px}
+.wtile .wact button{flex:1;padding:8px 4px;font-size:.85rem;white-space:nowrap}
+.wtile .wact .ok{background:var(--ac);border-color:var(--ac);color:#fff}
+@container (max-width:170px){.wtile .wact .t{display:none}.wtile .wq button{width:28px;padding:4px 0}}
+#wCols{display:flex;gap:6px;align-items:center}
+#wCols button{width:44px;padding:9px 0}
+#wCols button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 #wMore{width:100%;margin:6px 0 12px}
 .hnotes>div{margin-bottom:6px}
 #lastCard{display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
@@ -307,6 +320,7 @@ input[type=file]{max-width:100%}
     <div class="box">
       <div class="row sbar"><input id="wText" type="search" class="g" placeholder="🔍 Chercher dans mes souhaits" autocomplete="off" enterkeyhint="search"></div>
       <div class="row"><select id="wSort" class="g" aria-label="Tri des souhaits"><option value="set">Tri : extension</option><option value="price">Tri : prix</option><option value="name">Tri : nom</option><option value="new">Tri : ajout récent</option></select><button type="button" id="wClear">Vider la liste</button></div>
+      <div class="row"><span class="mu">Cartes par ligne</span><div id="wCols" role="group" aria-label="Cartes par ligne"><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button></div></div>
     </div>
     <div id="wList"></div>
     <button type="button" id="wMore" hidden>Afficher plus</button>
@@ -1372,6 +1386,15 @@ function fulfilWish(set,cn,n){
 }
 /* Vue « Souhaits » de l'onglet Collection */
 let wishOpen=false,wShown=60;
+const WC_KEY="grimoire.wcols";
+function setCols(n){
+  if(![2,3,4].includes(n))n=innerWidth<600?2:4;
+  $("#wList").style.setProperty("--wc",n);
+  for(const b of document.querySelectorAll("#wCols button"))b.classList.toggle("on",+b.dataset.n===n);
+  return n;
+}
+for(const b of document.querySelectorAll("#wCols button"))b.onclick=()=>{ls(WC_KEY,setCols(+b.dataset.n))};
+setCols(ls(WC_KEY));
 const wp=e=>e.eur??e.eurFoil??0;
 function setView(w){
   wishOpen=w;$("#vCol").classList.toggle("on",!w);$("#vWish").classList.toggle("on",w);
@@ -1396,14 +1419,18 @@ function renderWish(){
 }
 function wishEl(e){
   const w=entryPic(e),pr=e.eur??e.eurFoil;
-  return el("div",{className:"item"},w,
-    el("div",{className:"i"},el("div",{textContent:e.printed}),
-      el("div",{className:"mu",textContent:`${e.set.toUpperCase()} #${e.cn} · ${e.lang.toUpperCase()} · ${pr==null?"prix inconnu":euro(pr)}${e.eur==null&&e.eurFoil!=null?" (foil)":""}`}),
-      el("div",{className:"row"},el("button",{type:"button",className:"lnk p",textContent:"✓ Reçue",onclick:()=>acquireWish(e)}),el("button",{type:"button",className:"lnk",textContent:"Retirer",onclick:()=>dropWish(e)}))),
-    el("div",{className:"q"},
-      el("button",{textContent:"−",ariaLabel:"Moins",onclick:()=>e.want>1?wantQty(e,-1):dropWish(e)}),el("b",{textContent:e.want}),
-      el("button",{textContent:"+",ariaLabel:"Plus",onclick:()=>wantQty(e,1)})));
+  return el("div",{className:"wtile"},w,
+    el("div",{className:"nm",textContent:e.printed,title:e.printed}),
+    el("div",{className:"mu",textContent:`${e.set.toUpperCase()} #${e.cn} · ${e.lang.toUpperCase()}`}),
+    el("div",{className:"mu",textContent:`${pr==null?"prix inconnu":euro(pr)}${e.eur==null&&e.eurFoil!=null?" (foil)":""}`}),
+    el("div",{className:"wq"},
+      el("button",{type:"button",textContent:"−",ariaLabel:"Moins",onclick:()=>e.want>1?wantQty(e,-1):dropWish(e)}),el("b",{textContent:e.want}),
+      el("button",{type:"button",textContent:"+",ariaLabel:"Plus",onclick:()=>wantQty(e,1)})),
+    el("div",{className:"wact"},
+      wbtn("ok","✓","Reçue",()=>acquireWish(e),"J'ai reçu cette carte : l'ajouter à ma collection"),
+      wbtn("","✕","Retirer",()=>dropWish(e),"Retirer des souhaits")));
 }
+function wbtn(cls,ic,txt,fn,tip){const b=el("button",{type:"button",className:cls,title:tip,ariaLabel:tip,onclick:fn});b.append(ic+" ");b.append(el("span",{className:"t",textContent:txt}));return b}
 function wantQty(e,d){commitLocal([{...e,want:e.want+d}],[]).then(refresh)}
 function dropWish(e){const old={...e};commitLocal([],[e.id]).then(()=>{refresh();toast(`${old.printed} retirée des souhaits`,"Annuler",()=>commitLocal([old],[]).then(refresh))})}
 async function acquireWish(e){
