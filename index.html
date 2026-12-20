@@ -48,6 +48,20 @@ button.stat:active{transform:scale(.97)}
 @keyframes pulse{50%{opacity:.35}}
 @media(max-width:359px){.stat{padding:11px}.stat b{font-size:1.3rem}.stat.big b{font-size:1.55rem}.stat.sync b{font-size:.84rem;overflow-wrap:normal}}
 .hnotes{margin-bottom:10px}
+.seg{display:flex;gap:6px;margin-bottom:10px}
+.seg button{flex:1;padding:11px 8px;font-weight:600}
+.seg button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+#wBox{border-top:1px solid var(--bd);margin-top:8px;padding-top:8px}
+#wBox button{width:100%;margin-top:6px}
+#wInfo{display:block}
+.brow .heart{align-self:center}
+.brow .heart.on{color:var(--ac);border-color:var(--ac);font-weight:700}
+#wSum{font-size:1rem}
+#wSum b{font-size:1.25rem}
+#wList .item .i .row{margin:6px 0 0;gap:6px}
+#wList .item .i .lnk{margin:0;padding:8px 12px}
+#wList .item .i .lnk.p{background:var(--ac);border-color:var(--ac);color:#fff}
+#wMore{width:100%;margin:6px 0 12px}
 .hnotes>div{margin-bottom:6px}
 #lastCard{display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
 #lastCard .pw{width:min(62%,240px)}
@@ -276,6 +290,7 @@ input[type=file]{max-width:100%}
       <div class="row"><select id="bType" class="g" aria-label="Type"></select><select id="bSub" class="g" aria-label="Sous-type"></select></div>
       <label class="mu"><input type="checkbox" id="bOnly"> Voir seulement ma sélection</label>
       <div id="bCount" class="mu"></div>
+      <div id="wBox"><span id="wInfo" class="mu"></span><button type="button" id="wAdd" hidden>♡ Ajouter ces cartes aux souhaits</button></div>
       <div id="bMsg" class="mu" style="white-space:pre-line"></div>
     </div>
    </div><div class="bmain">
@@ -286,7 +301,17 @@ input[type=file]{max-width:100%}
 </section>
 
 <section id="col" hidden>
-  <div class="cmain">
+  <div class="seg"><button type="button" id="vCol" class="on">Ma collection</button><button type="button" id="vWish">♡ Souhaits <span id="wCnt"></span></button></div>
+  <div id="wishView" hidden>
+    <div class="box"><div id="wSum"></div></div>
+    <div class="box">
+      <div class="row sbar"><input id="wText" type="search" class="g" placeholder="🔍 Chercher dans mes souhaits" autocomplete="off" enterkeyhint="search"></div>
+      <div class="row"><select id="wSort" class="g" aria-label="Tri des souhaits"><option value="set">Tri : extension</option><option value="price">Tri : prix</option><option value="name">Tri : nom</option><option value="new">Tri : ajout récent</option></select><button type="button" id="wClear">Vider la liste</button></div>
+    </div>
+    <div id="wList"></div>
+    <button type="button" id="wMore" hidden>Afficher plus</button>
+  </div>
+  <div class="cmain" id="colMain">
   <div class="box">
     <div class="row sbar"><input id="fText" type="search" class="g" placeholder="🔍 Rechercher une carte par nom (français ou anglais)" autocomplete="off" enterkeyhint="search"><button type="button" id="fClear" aria-label="Effacer la recherche" hidden>✕</button></div>
     <div class="row">
@@ -433,6 +458,11 @@ input[type=file]{max-width:100%}
 const $=s=>document.querySelector(s);
 const API="https://api.scryfall.com";
 const col=new Map();
+/* Liste de souhaits : même stockage et même synchro que la collection, ids « w|… » */
+const wish=new Map();
+const isW=id=>typeof id==="string"&&id.startsWith("w|");
+const entOf=id=>col.get(id)||wish.get(id);
+function validW(e){return !!e&&e.w===1&&typeof e.id==="string"&&isW(e.id)&&["set","setName","cn","lang","name","printed"].every(k=>typeof e[k]==="string")&&Number.isInteger(e.want)&&e.want>0&&[e.eur,e.eurFoil].every(v=>v==null||typeof v==="number")}
 let db=null, shown=60, nextPage=null, found=[];
 
 /* Stockage */
@@ -442,8 +472,8 @@ function write(fn){return new Promise((ok,ko)=>{if(!db)return ok();const t=db.tr
 const deadM=new Map();
 function commitLocal(puts,dels){
   const now=Date.now();
-  for(const e of puts){e.upd=now;col.set(e.id,e);deadM.delete(e.id)}
-  for(const id of dels){col.delete(id);deadM.set(id,{id,upd:now})}
+  for(const e of puts){e.upd=now;(e.w?wish:col).set(e.id,e);deadM.delete(e.id)}
+  for(const id of dels){(isW(id)?wish:col).delete(id);deadM.set(id,{id,upd:now})}
   syncSoon();
   return write((s,t)=>{
     const dead=t.objectStore("dead"),out=t.objectStore("outbox");
@@ -514,7 +544,7 @@ async function addCard(c,qty,foil,cond,enCard){
     eur:num(en.prices&&en.prices.eur),eurFoil:num(en.prices&&(en.prices.eur_foil||en.prices.eur_etched)),
     foil,cond,fin:c.finishes||null,qty:(old?old.qty:0)+qty,added:Date.now(),pt:Date.now()};
   noteDfc(c);
-  await put(e);refresh();
+  await put(e);fulfilWish(c.set,c.collector_number,qty);refresh();
   return e;
 }
 /* Quantité +/− : plusieurs appuis rapprochés sur la même carte = un seul « Annuler » qui revient à l'état de départ */
@@ -651,7 +681,9 @@ function refresh(){
   ls.replaceChildren(new Option("Toute la collection",""),...[...sets].sort((a,b)=>a[1].localeCompare(b[1])).map(([k,name])=>new Option(name,k)));
   ls.value=sets.has(lc)?lc:"";
   buildList();
-  if(!$("#col").hidden)renderList();
+  $("#wCnt").textContent=wish.size||"";
+  if(!$("#col").hidden)(wishOpen?renderWish:renderList)();
+  if(!$("#bulk").hidden&&B.set){for(const c of B.cards)paintHeart(c);updWish()}
 }
 /* Fraîcheur des prix : le prix le plus ancien de la collection (date de l'ajout ou de la dernière actualisation) */
 const PA_KEY="grimoire.pricesAt";
@@ -667,9 +699,9 @@ function renderPAge(){
 function totalValue(){let v=0;for(const e of col.values())v+=(price(e)||0)*e.qty;return v}
 let pricing=false;
 async function refreshPrices(){
-  if(pricing||!col.size)return;pricing=true;
+  if(pricing||(!col.size&&!wish.size))return;pricing=true;
   const btns=[$("#prices"),$("#pHead")],msg=$("#priceMsg"),groups=new Map();
-  for(const e of col.values()){const k=e.set+"/"+e.cn;(groups.get(k)||groups.set(k,[]).get(k)).push(e.id)}
+  for(const e of [...col.values(),...wish.values()]){const k=e.set+"/"+e.cn;(groups.get(k)||groups.set(k,[]).get(k)).push(e.id)}
   const keys=[...groups.keys()],before=totalValue();let changed=0,lost=0,failed=null;
   btns.forEach(b=>b.disabled=true);
   try{
@@ -681,7 +713,7 @@ async function refreshPrices(){
       for(const c of (r&&r.data)||[]){
         const k=c.set+"/"+c.collector_number;got.add(k);
         const eur=num(c.prices&&c.prices.eur),foil=num(c.prices&&(c.prices.eur_foil||c.prices.eur_etched));
-        for(const id of groups.get(k)||[]){const e=col.get(id);if(e&&(e.eur!==eur||e.eurFoil!==foil))puts.push({...e,eur,eurFoil:foil})}
+        for(const id of groups.get(k)||[]){const e=entOf(id);if(e&&(e.eur!==eur||e.eurFoil!==foil))puts.push({...e,eur,eurFoil:foil})}
       }
       lost+=part.filter(k=>!got.has(k)).length;
       if(puts.length){await commitLocal(puts,[]);changed+=puts.length}
@@ -1139,9 +1171,10 @@ function buildRow(c){
   if(hasF)row.vf=mk("Foil","f");
   row.pw=pic(imgOf(c,"normal")||imgOf(c,"small"),imgOf(c,"large")||imgOf(c,"normal"),backOf(c,"large"));
   row.img=row.pw.firstChild;
+  row.heart=el("button",{type:"button",className:"lnk heart",onclick:()=>toggleWish(c)});
   row.el=el("div",{className:"brow"},row.pw,
     el("div",{className:"i"},el("div",{textContent:c.name}),
-      el("div",{className:"mu",textContent:`#${c.collector_number} · ${RAR[c.rarity]||c.rarity} · ${pt}${hasN?"":" · foil uniquement"}`}),row.note,row.lnote),steps);
+      el("div",{className:"mu",textContent:`#${c.collector_number} · ${RAR[c.rarity]||c.rarity} · ${pt}${hasN?"":" · foil uniquement"}`}),row.note,row.lnote),steps,row.heart);
   return row;
 }
 function paint(c){
@@ -1150,12 +1183,14 @@ function paint(c){
   if(r.vn)r.vn.textContent=s.n;
   if(r.vf)r.vf.textContent=s.f;
   r.el.classList.toggle("on",s.n+s.f>0);
+  paintHeart(c);
   r.note.textContent=[r.owned?`Déjà possédée : ${r.owned}`:"",s.lang?`langue : ${LANGS[s.lang]}`:""].filter(Boolean).join(" · ");
 }
 function updateOwned(){
   const m=new Map();
   for(const e of col.values())if(B.set&&e.set===B.set.code)m.set(e.cn,(m.get(e.cn)||0)+e.qty);
   for(const c of B.cards){B.rows.get(c.id).owned=m.get(c.collector_number)||0;paint(c)}
+  updWish();
 }
 function summary(){
   let tot=0,foil=0;
@@ -1191,6 +1226,7 @@ function renderB(){
     return cmp(a,b)*B.dir;
   });
   $("#bList").replaceChildren(...list.map(c=>B.rows.get(c.id).el));
+  B.view=list;updWish();
   $("#bCount").textContent=`${list.length} carte(s) affichée(s) sur ${B.cards.length}`;
   $("#bDir").textContent=B.dir>0?"↑ Croissant":"↓ Décroissant";
 }
@@ -1258,6 +1294,7 @@ async function showImgs(){
       const n=u?(u.normal||u.small):(imgOf(c,"normal")||imgOf(c,"small")),b=u?(u.large||u.normal):(imgOf(c,"large")||imgOf(c,"normal"));
       if(n&&r.img.getAttribute("src")!==n)r.img.src=n;
       if(b)r.img.dataset.big=b;
+      paintHeart(c);
       setBack(r.pw,u?u.backL:backOf(c,"large"));
       const nm=r.el.querySelector(".i div");if(nm)nm.textContent=(u&&u.name)||c.name;
       r.lnote.textContent=m&&m.size&&!u?`Pas de version « ${LANGS[lang]} » trouvée : image en anglais`:"";
@@ -1274,7 +1311,7 @@ async function showImgs(){
       const r=await api(url);
       if(tok!==B.tok)return;
       if(!r)break;
-      for(const c of r.data){learnSubs(cardType(c),printedType(c));const k=c.collector_number.toLowerCase();if(!m.has(k))m.set(k,{en:c.name,name:printed(c),small:imgOf(c,"small"),normal:imgOf(c,"normal"),large:imgOf(c,"large"),backL:backOf(c,"large")})}
+      for(const c of r.data){learnSubs(cardType(c),printedType(c));const k=c.collector_number.toLowerCase();if(!m.has(k))m.set(k,{pid:c.id,en:c.name,name:printed(c),small:imgOf(c,"small"),normal:imgOf(c,"normal"),large:imgOf(c,"large"),backL:backOf(c,"large")})}
       url=r.has_more?r.next_page:null;
     }
     B.imgs.set(lang,m);
@@ -1282,6 +1319,99 @@ async function showImgs(){
   if(tok===B.tok&&$("#bMsg").textContent===IMG_WAIT)$("#bMsg").textContent="";
   apply(m);
 }
+/* ---- Souhaits ---- */
+const cardPrice=c=>{const p=c.prices||{};return num(p.eur)??num(p.eur_foil)??num(p.eur_etched)};
+function wishU(c){const lang=$("#bLang").value;return lang==="en"?null:frMatch(B.imgs&&B.imgs.get(lang),c)}
+const wishPid=c=>{const u=wishU(c);return u&&u.pid||c.id};
+const wishHas=c=>wish.has("w|"+wishPid(c))||wish.has("w|"+c.id);
+function wishOf(c){
+  const u=wishU(c),lang=u?$("#bLang").value:"en";
+  return {id:"w|"+(u&&u.pid||c.id),w:1,set:c.set,setName:c.set_name,cn:c.collector_number,lang,name:c.name,printed:u&&u.name||printed(c),
+    colors:c.colors||face(c).colors||[],type:c.type_line||face(c).type_line||"",rarity:c.rarity,
+    img:u?(u.small||u.normal):imgOf(c,"small"),big:u?(u.normal||u.large):imgOf(c,"normal"),
+    eur:num(c.prices&&c.prices.eur),eurFoil:num(c.prices&&(c.prices.eur_foil||c.prices.eur_etched)),fin:c.finishes||null,want:1,added:Date.now(),pt:Date.now()};
+}
+function paintHeart(c){
+  const r=B.rows&&B.rows.get(c.id);if(!r||!r.heart)return;
+  const on=wishHas(c),t=on?"♥ Dans mes souhaits":"♡ Ajouter aux souhaits";
+  if(r.heart.textContent===t)return;
+  r.heart.classList.toggle("on",on);r.heart.setAttribute("aria-pressed",on);r.heart.textContent=t;
+}
+function toggleWish(c){
+  const id="w|"+wishPid(c),old=wish.get(id)||wish.get("w|"+c.id);
+  if(old){commitLocal([],[old.id]).then(()=>{refresh();toast(`${old.printed} retirée des souhaits`,"Annuler",()=>commitLocal([{...old}],[]).then(refresh))});return}
+  const e=wishOf(c);commitLocal([e],[]).then(()=>{refresh();toast(`${e.printed} ajoutée aux souhaits`,"Annuler",()=>commitLocal([],[e.id]).then(refresh))});
+}
+/* Cartes manquantes parmi celles affichées (filtres compris) : nombre et coût pour les avoir (impression la moins chère) */
+function updWish(){
+  if(!B.set||!B.view)return;
+  let n=0,cost=0,dup=0,miss=[];
+  for(const c of B.view){const r=B.rows.get(c.id);if(!r||r.owned>0)continue;if(wishHas(c)){dup++;continue}n++;cost+=cardPrice(c)||0;miss.push(c)}
+  B.miss=miss;
+  const eur=euro(cost);
+  $("#wInfo").textContent=n?`Manquantes affichées : ${n} · ≈ ${eur} pour les avoir`+(dup?` · ${dup} déjà dans tes souhaits`:""):`Aucune carte manquante à ajouter${dup?` (${dup} déjà dans tes souhaits)`:""}`;
+  $("#wAdd").hidden=!n;$("#wAdd").textContent=`♡ Ajouter ces ${n} carte(s) aux souhaits`;
+}
+$("#wAdd").onclick=()=>{
+  const list=B.miss||[];if(!list.length)return;
+  const es=list.map(wishOf),cost=es.reduce((a,e)=>a+(e.eur??e.eurFoil??0),0);
+  commitLocal(es,[]).then(()=>{refresh();toast(`${es.length} carte(s) ajoutée(s) aux souhaits · ≈ ${euro(cost)}`,"Annuler",()=>commitLocal([],es.map(e=>e.id)).then(refresh),12000)});
+};
+/* Une carte entrée dans la collection sort des souhaits (même extension et même numéro) */
+function fulfilWish(set,cn,n){
+  for(const e of wish.values())if(e.set===set&&e.cn===cn){
+    if(e.want>n)commitLocal([{...e,want:e.want-n}],[]);else commitLocal([],[e.id]);
+    return;
+  }
+}
+/* Vue « Souhaits » de l'onglet Collection */
+let wishOpen=false,wShown=60;
+const wp=e=>e.eur??e.eurFoil??0;
+function setView(w){
+  wishOpen=w;$("#vCol").classList.toggle("on",!w);$("#vWish").classList.toggle("on",w);
+  $("#colMain").hidden=w;$("#wishView").hidden=!w;
+  if(w){wShown=60;renderWish()}else{setSelMode(false);refresh()}
+}
+$("#vCol").onclick=()=>setView(false);
+$("#vWish").onclick=()=>setView(true);
+for(const id of ["wText","wSort"])$("#"+id).addEventListener("input",()=>{wShown=60;renderWish()});
+$("#wText").addEventListener("keydown",ev=>{if(ev.key==="Enter")ev.target.blur()});
+$("#wMore").onclick=()=>{wShown+=60;renderWish()};
+function renderWish(){
+  $("#wCnt").textContent=wish.size||"";
+  if(!wishOpen)return;
+  let n=0,cost=0;for(const e of wish.values()){n+=e.want;cost+=wp(e)*e.want}
+  $("#wSum").replaceChildren(wish.size?el("span",{},el("b",{textContent:`${n} carte(s) souhaitée(s)`}),` · ≈ `,el("b",{textContent:euro(cost)}),` pour toutes les avoir`):"Ta liste de souhaits est vide. Dans l'onglet Extension, touche ♡ sur une carte, ou ajoute toutes les cartes manquantes d'un coup.");
+  $("#wClear").hidden=!wish.size;
+  const t=norm($("#wText").value.trim()),o=$("#wSort").value;
+  const a=[...wish.values()].filter(e=>words(norm(e.printed+" "+e.name),t)).sort(o==="price"?(x,y)=>wp(y)-wp(x):o==="name"?(x,y)=>x.printed.localeCompare(y.printed,"fr"):o==="new"?(x,y)=>y.added-x.added:(x,y)=>x.set.localeCompare(y.set)||x.cn.localeCompare(y.cn,undefined,{numeric:true}));
+  $("#wList").replaceChildren(...a.slice(0,wShown).map(wishEl));
+  $("#wMore").hidden=a.length<=wShown;
+}
+function wishEl(e){
+  const w=entryPic(e),pr=e.eur??e.eurFoil;
+  return el("div",{className:"item"},w,
+    el("div",{className:"i"},el("div",{textContent:e.printed}),
+      el("div",{className:"mu",textContent:`${e.set.toUpperCase()} #${e.cn} · ${e.lang.toUpperCase()} · ${pr==null?"prix inconnu":euro(pr)}${e.eur==null&&e.eurFoil!=null?" (foil)":""}`}),
+      el("div",{className:"row"},el("button",{type:"button",className:"lnk p",textContent:"✓ Reçue",onclick:()=>acquireWish(e)}),el("button",{type:"button",className:"lnk",textContent:"Retirer",onclick:()=>dropWish(e)}))),
+    el("div",{className:"q"},
+      el("button",{textContent:"−",ariaLabel:"Moins",onclick:()=>e.want>1?wantQty(e,-1):dropWish(e)}),el("b",{textContent:e.want}),
+      el("button",{textContent:"+",ariaLabel:"Plus",onclick:()=>wantQty(e,1)})));
+}
+function wantQty(e,d){commitLocal([{...e,want:e.want+d}],[]).then(refresh)}
+function dropWish(e){const old={...e};commitLocal([],[e.id]).then(()=>{refresh();toast(`${old.printed} retirée des souhaits`,"Annuler",()=>commitLocal([old],[]).then(refresh))})}
+async function acquireWish(e){
+  const foil=!!(e.fin&&!e.fin.includes("nonfoil")),cond="NM",pid=e.id.slice(2),id=`${pid}|${foil?1:0}|${cond}`;
+  const old=col.get(id),prev={...e};
+  const ne={id,set:e.set,setName:e.setName,cn:e.cn,lang:e.lang,name:e.name,printed:e.printed,colors:e.colors||[],type:e.type||"",rarity:e.rarity,img:e.img,big:e.big,
+    eur:e.eur,eurFoil:e.eurFoil,foil,cond,fin:e.fin||null,qty:(old?old.qty:0)+1,added:Date.now(),pt:e.pt||Date.now()};
+  await commitLocal(e.want>1?[ne,{...e,want:e.want-1}]:[ne],e.want>1?[]:[e.id]);refresh();
+  toast(`${e.printed} ajoutée à ta collection (${cond}${foil?", foil":""})`,"Annuler",()=>commitLocal(old?[prev,old]:[prev],old?[]:[id]).then(refresh),10000);
+}
+$("#wClear").onclick=()=>{
+  const all=[...wish.values()].map(x=>({...x}));if(!all.length)return;
+  commitLocal([],all.map(x=>x.id)).then(()=>{refresh();toast(`${all.length} souhait(s) retiré(s)`,"Annuler",()=>commitLocal(all,[]).then(refresh),20000)});
+};
 $("#bSort").onchange=e=>{B.sort=e.target.value;renderB()};
 $("#bDir").onclick=()=>{B.dir*=-1;renderB()};
 $("#bQ").addEventListener("input",()=>{$("#bClear").hidden=!$("#bQ").value;renderB()});
@@ -1414,13 +1544,14 @@ function download(name,text,type){const a=el("a",{href:URL.createObjectURL(new B
 const today=()=>new Date().toISOString().slice(0,10);
 const BK_KEY="grimoire.lastBackup";
 $("#expJson").onclick=()=>{
-  download(`grimoire-${today()}.json`,JSON.stringify({app:"grimoire",exported:new Date().toISOString(),cards:[...col.values()]}),"application/json");
+  download(`grimoire-${today()}.json`,JSON.stringify({app:"grimoire",exported:new Date().toISOString(),cards:[...col.values()],wish:[...wish.values()]}),"application/json");
   ls(BK_KEY,Date.now());renderBackup();
 };
 /* État de la sauvegarde : dernière exportation et nombre de modifications depuis */
 function backupState(){
   const at=ls(BK_KEY)||0;let k=0;
   for(const e of col.values())if((e.upd||0)>at)k++;
+  for(const e of wish.values())if((e.upd||0)>at)k++;
   for(const d of deadM.values())if((d.upd||0)>at)k++;
   const days=at?Math.floor((Date.now()-at)/864e5):null;
   return{at,k,days,stale:col.size>0&&(!at||days>=14||k>=50)};
@@ -1470,7 +1601,7 @@ $("#impJson").onchange=async ev=>{
   const f=ev.target.files[0],b=$("#doRestore"),info=$("#restoreInfo");b.hidden=true;info.hidden=true;if(!f)return;
   try{
     const d=JSON.parse(await f.text());
-    if(d.app!=="grimoire"||!Array.isArray(d.cards)||!d.cards.every(valid))throw 0;
+    if(d.app!=="grimoire"||!Array.isArray(d.cards)||!d.cards.every(valid)||(d.wish!==undefined&&!(Array.isArray(d.wish)&&d.wish.every(validW))))throw 0;
     const keep=new Set(d.cards.map(e=>e.id));let add=0,chg=0,same=0,nNew=0,nOld=0;
     for(const e of d.cards){nNew+=e.qty;const o=col.get(e.id);if(!o)add++;else if(o.qty!==e.qty)chg++;else same++}
     for(const e of col.values())nOld+=e.qty;
@@ -1482,9 +1613,10 @@ $("#impJson").onchange=async ev=>{
     b.textContent=`Remplacer ma collection par ces ${d.cards.length} référence(s)`;b.hidden=false;
     b.onclick=async()=>{
       const old=[...col.values()].map(x=>({...x})),oldIds=new Set(old.map(x=>x.id));
-      await commitLocal(d.cards,[...col.keys()].filter(id=>!keep.has(id)));b.hidden=true;info.hidden=true;ev.target.value="";refresh();
-      toast(`Sauvegarde restaurée : ${d.cards.length} référence(s)`,"Annuler",async()=>{
-        await commitLocal(old,[...col.keys()].filter(id=>!oldIds.has(id)));refresh();toast("Restauration annulée : ta collection d'avant est revenue")},20000)};
+      const oldW=[...wish.values()].map(x=>({...x})),oldWIds=new Set(oldW.map(x=>x.id)),newW=d.wish||null,keepW=new Set((newW||[]).map(x=>x.id));
+      await commitLocal(newW?[...d.cards,...newW]:d.cards,[...col.keys()].filter(id=>!keep.has(id)).concat(newW?[...wish.keys()].filter(id=>!keepW.has(id)):[]));b.hidden=true;info.hidden=true;ev.target.value="";refresh();
+      toast(`Sauvegarde restaurée : ${d.cards.length} référence(s)${newW?` et ${newW.length} souhait(s)`:""}`,"Annuler",async()=>{
+        await commitLocal(newW?[...old,...oldW]:old,[...col.keys()].filter(id=>!oldIds.has(id)).concat(newW?[...wish.keys()].filter(id=>!oldWIds.has(id)):[]));refresh();toast("Restauration annulée : ta collection d'avant est revenue")},20000)};
   }catch(_){toast("Ce fichier n'est pas une sauvegarde valide.")}
 };
 function parseCsv(text){
@@ -1591,29 +1723,29 @@ function signOutLocal(msg){
 /* Données locales : ce qui est envoyé / reçu */
 const idbKeys=name=>new Promise((ok,ko)=>{if(!db)return ok([]);const r=db.transaction(name).objectStore(name).getAllKeys();r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 async function wipeLocal(){
-  col.clear();deadM.clear();
+  col.clear();wish.clear();deadM.clear();
   await write((s,t)=>{s.clear();t.objectStore("dead").clear();t.objectStore("outbox").clear()});
   refresh();
 }
 async function markAllDirty(){
   const now=Date.now();
-  for(const e of col.values())if(!e.upd)e.upd=e.added||now;
-  await write((s,t)=>{const out=t.objectStore("outbox");for(const e of col.values()){s.put(e);out.put({id:e.id})}for(const d of deadM.values())out.put({id:d.id})});
+  for(const e of [...col.values(),...wish.values()])if(!e.upd)e.upd=e.added||now;
+  await write((s,t)=>{const out=t.objectStore("outbox");for(const e of [...col.values(),...wish.values()]){s.put(e);out.put({id:e.id})}for(const d of deadM.values())out.put({id:d.id})});
 }
 async function applyRemote(rows){
   const puts=[],dels=[];
   for(const r of rows){
-    const loc=col.get(r.id),dd=deadM.get(r.id),lu=loc?(loc.upd||0):dd?dd.upd:-1;
+    const W=isW(r.id),loc=(W?wish:col).get(r.id),dd=deadM.get(r.id),lu=loc?(loc.upd||0):dd?dd.upd:-1;
     if(!(r.upd>lu))continue;
     if(r.deleted)dels.push(r);
-    else if(valid(r.data)&&r.data.id===r.id)puts.push(r);
+    else if((W?validW(r.data):valid(r.data))&&r.data.id===r.id)puts.push(r);
   }
   if(!puts.length&&!dels.length)return 0;
-  for(const r of puts){col.set(r.id,{...r.data,upd:r.upd});deadM.delete(r.id)}
-  for(const r of dels){col.delete(r.id);deadM.set(r.id,{id:r.id,upd:r.upd})}
+  for(const r of puts){(isW(r.id)?wish:col).set(r.id,{...r.data,upd:r.upd});deadM.delete(r.id)}
+  for(const r of dels){(isW(r.id)?wish:col).delete(r.id);deadM.set(r.id,{id:r.id,upd:r.upd})}
   await write((s,t)=>{
     const dead=t.objectStore("dead"),out=t.objectStore("outbox");
-    for(const r of puts){s.put(col.get(r.id));dead.delete(r.id);out.delete(r.id)}
+    for(const r of puts){s.put(entOf(r.id));dead.delete(r.id);out.delete(r.id)}
     for(const r of dels){s.delete(r.id);dead.put({id:r.id,upd:r.upd});out.delete(r.id)}
   });
   return puts.length+dels.length;
@@ -1638,7 +1770,7 @@ async function pushSync(){
   for(let i=0;i<ids.length;i+=200){
     const rows=[],sent=new Map();
     for(const id of ids.slice(i,i+200)){
-      const e=col.get(id),d=deadM.get(id);
+      const e=entOf(id),d=deadM.get(id);
       if(e){rows.push({id,data:e,upd:e.upd||1,deleted:false});sent.set(id,e.upd)}
       else if(d){rows.push({id,data:null,upd:d.upd,deleted:true});sent.set(id,d.upd)}
       else sent.set(id,null);
@@ -1646,7 +1778,7 @@ async function pushSync(){
     if(rows.length)await sbRest("/collection?on_conflict=user_id,id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(rows)});
     await write((s,t)=>{
       const out=t.objectStore("outbox");
-      for(const [id,u] of sent){const e=col.get(id),d=deadM.get(id);if((e?e.upd:d?d.upd:null)===u)out.delete(id)}
+      for(const [id,u] of sent){const e=entOf(id),d=deadM.get(id);if((e?e.upd:d?d.upd:null)===u)out.delete(id)}
     });
   }
 }
@@ -1771,7 +1903,7 @@ async function initSync(){
 }
 
 (async()=>{
-  try{db=await openDb();await new Promise((ok,ko)=>{const t=db.transaction(["cards","dead"]),a=t.objectStore("cards").getAll(),d=t.objectStore("dead").getAll();t.oncomplete=()=>{a.result.forEach(e=>col.set(e.id,e));d.result.forEach(x=>deadM.set(x.id,x));ok()};t.onerror=()=>ko(t.error)})}
+  try{db=await openDb();await new Promise((ok,ko)=>{const t=db.transaction(["cards","dead"]),a=t.objectStore("cards").getAll(),d=t.objectStore("dead").getAll();t.oncomplete=()=>{a.result.forEach(e=>(e.w?wish:col).set(e.id,e));d.result.forEach(x=>deadM.set(x.id,x));ok()};t.onerror=()=>ko(t.error)})}
   catch(_){db=null;alert("Ce navigateur ne permet pas d'enregistrer la collection. Essaie Chrome ou Firefox, hors navigation privée.")}
   refresh();initSync();
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
