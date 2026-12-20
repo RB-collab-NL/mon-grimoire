@@ -45,16 +45,17 @@ button.stat:active{transform:scale(.97)}
 @media(max-width:359px){.stat{padding:11px}.stat b{font-size:1.3rem}.stat.sync b{font-size:.84rem;overflow-wrap:normal}}
 .hnotes{margin-bottom:10px}
 .hnotes>div{margin-bottom:6px}
-#lastCard{display:flex;gap:14px;align-items:flex-start}
-#lastCard .pw{width:min(44%,190px)}
+#lastCard{display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
+#lastCard .pw{width:min(62%,240px)}
+#lastBox h2{text-align:center}
 #lastCard .pw img,#lastCard .pw .ph{width:100%;aspect-ratio:488/680;height:auto;border-radius:10px;background:var(--bd);display:block;cursor:zoom-in}
 #lastCard .pw .flip{top:8px;right:8px;width:30px;height:30px}
 #lastCard .pw .flip svg{width:19px;height:19px}
-#lastCard .i{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere}
+#lastCard .i{width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;overflow-wrap:anywhere}
 #lastCard .nm{font-family:"Young Serif",Georgia,"Times New Roman",serif;font-size:1.2rem;line-height:1.2}
-#lastCard .zbtn{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;margin-top:6px;padding:10px 14px}
+#lastCard .zbtn{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:10px 18px}
 #lastCard .zbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-#lastEmpty{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+#lastEmpty{display:flex;flex-direction:column;gap:10px;align-items:center}
 h2{font-size:1rem;margin:0 0 10px}
 .mu{color:var(--mu);font-size:.85rem}
 button:disabled{opacity:.55}
@@ -149,7 +150,7 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 @media(min-width:900px){
   header,main{max-width:1400px;padding:16px 24px}
   .tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-  #lastCard .pw{width:min(30%,240px)}
+  #lastCard .pw{width:300px}
   #tabs button{max-width:200px}
   h1{font-size:1.5rem}
   #add{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 20px;align-items:start}
