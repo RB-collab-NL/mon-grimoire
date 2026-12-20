@@ -57,7 +57,7 @@ button.stat:active{transform:scale(.97)}
 #lastCard .pw .flip svg{width:19px;height:19px}
 #lastCard .i{width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;overflow-wrap:anywhere}
 #lastCard .nm{font-family:"Young Serif",Georgia,"Times New Roman",serif;font-size:1.2rem;line-height:1.2}
-#lastCard .zbtn{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:10px 18px}
+#lastCard .zbtn{display:inline-flex;align-items:center;gap:8px;margin-top:4px;padding:10px 18px}
 #lastCard .zbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #lastEmpty{display:flex;flex-direction:column;gap:10px;align-items:center}
 h2{font-size:1rem;margin:0 0 10px}
@@ -161,7 +161,12 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff}
   .tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
   .stat.big b{font-size:clamp(2.2rem,2.6vw,3rem)}
   .stat{min-height:150px}
-  #lastCard .pw{width:300px}
+  #lastCard{gap:8px}
+  #lastCard .zbtn{padding:7px 16px}
+  #lastCard .pw{width:auto;height:clamp(170px,calc(100vh - 670px),440px)}
+  #lastBox{padding:10px 14px}
+  #lastBox h2{margin-bottom:8px}
+  #lastCard .pw img,#lastCard .pw .ph{height:100%;width:auto;aspect-ratio:488/680}
   #tabs button{max-width:200px}
   h1{font-size:1.5rem}
   #add{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 20px;align-items:start}
@@ -728,8 +733,7 @@ function renderLast(){
   box.append(w,el("div",{className:"i"},
     el("div",{className:"nm",textContent:last.printed||last.name}),
     el("div",{className:"mu",textContent:`${last.set.toUpperCase()} #${last.cn} · ${last.setName||""}`}),
-    el("div",{className:"mu",textContent:`${last.lang.toUpperCase()} · ${last.cond}${last.foil?" · Foil":""} · × ${last.qty}`}),
-    el("div",{className:"mu",textContent:p==null?"Prix inconnu":euro(p)}),
+    el("div",{className:"mu",textContent:`${last.lang.toUpperCase()} · ${last.cond}${last.foil?" · Foil":""} · × ${last.qty} · ${p==null?"prix inconnu":euro(p)}`}),
     when?el("div",{className:"mu",textContent:"Ajoutée le "+when}):"",zb));
 }
 function itemEl(e){
