@@ -71,6 +71,18 @@ button.stat:active{transform:scale(.97)}
 .wtile .wact button{flex:1;padding:8px 4px;font-size:.85rem;white-space:nowrap}
 .wtile .wact .ok{background:var(--ac);border-color:var(--ac);color:#fff}
 @container (max-width:170px){.wtile .wact .t{display:none}.wtile .wq button{width:28px;padding:4px 0}}
+#xForm label,#gForm label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--mu)}
+#xForm select{background:var(--bg)}
+#xForm .acts button,#gForm .acts button{flex:1}
+#xOut{min-height:9rem;max-height:30vh}
+#gTabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+#gTabs button{flex:1 1 auto;padding:9px 10px}
+#gTabs button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+#gBody ol{margin:8px 0;padding-left:1.3rem}
+#gBody li{margin-bottom:8px}
+#gBody code{background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:1px 6px;font-size:.85rem;overflow-wrap:anywhere}
+#gBody .note{background:var(--bg);border-radius:8px;padding:8px 10px;margin-top:8px}
+#gBody a{color:var(--ac)}
 #wCols{display:flex;gap:6px;align-items:center}
 #wCols button{width:44px;padding:9px 0}
 #wCols button.on{background:var(--ac);border-color:var(--ac);color:#fff}
@@ -139,13 +151,13 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 .brow .pw .flip svg{width:19px;height:19px}
 .tile .pw{display:block}
 .dtop img{cursor:zoom-in}
-#dlg,#edlg,#sdlg{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:8}
-#dForm,#eForm,#sForm{background:var(--card);border:1px solid var(--bd);border-radius:16px 16px 0 0;padding:16px;width:100%;max-width:520px;max-height:92vh;overflow:auto}
-@media(min-width:600px){#dlg,#edlg,#sdlg{align-items:center}#dForm,#eForm,#sForm{border-radius:16px}}
+#dlg,#edlg,#sdlg,#xdlg,#gdlg{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:8}
+#dForm,#eForm,#sForm,#xForm,#gForm{background:var(--card);border:1px solid var(--bd);border-radius:16px 16px 0 0;padding:16px;width:100%;max-width:520px;max-height:92vh;overflow:auto}
+@media(min-width:600px){#dlg,#edlg,#sdlg,#xdlg,#gdlg{align-items:center}#dForm,#eForm,#sForm,#xForm,#gForm{border-radius:16px}}
 #dForm label,#eForm label,#sForm label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--mu)}
 #dForm label.inl,#eForm label.inl{flex-direction:row;align-items:center;gap:8px;font-size:1rem;color:var(--tx)}
 #dForm select,#dForm input,#eForm select,#eForm input,#sForm select{background:var(--bg)}
-#lOut{width:100%;font:.85rem/1.4 ui-monospace,monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px 11px;margin:6px 0;resize:vertical}
+#lOut,#xOut{width:100%;font:.85rem/1.4 ui-monospace,monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px 11px;margin:6px 0;resize:vertical}
 #dForm .acts button,#eForm .acts button,#sForm .acts button{flex:1}
 #selBar{position:sticky;bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 8px);z-index:3;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-top:8px;box-shadow:0 2px 10px #0003}
 #selBar span{display:block;font-weight:700;margin-bottom:6px}
@@ -320,6 +332,7 @@ input[type=file]{max-width:100%}
     <div class="box">
       <div class="row sbar"><input id="wText" type="search" class="g" placeholder="🔍 Chercher dans mes souhaits" autocomplete="off" enterkeyhint="search"></div>
       <div class="row"><select id="wSort" class="g" aria-label="Tri des souhaits"><option value="set">Tri : extension</option><option value="price">Tri : prix</option><option value="name">Tri : nom</option><option value="new">Tri : ajout récent</option></select><button type="button" id="wClear">Vider la liste</button></div>
+      <div class="row"><button type="button" id="wExport" class="p g">⬆ Exporter</button><button type="button" id="wGuide" class="g">? Guide</button></div>
       <div class="row"><span class="mu">Cartes par ligne</span><div id="wCols" role="group" aria-label="Cartes par ligne"><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button></div></div>
     </div>
     <div id="wList"></div>
@@ -452,6 +465,30 @@ input[type=file]{max-width:100%}
     <div id="eMsg" class="mu" aria-live="polite"></div>
     <div class="row acts"><button type="button" id="eCancel">Annuler</button><button class="p" id="eOk">Enregistrer</button></div>
   </form>
+</div>
+<div id="xdlg" hidden>
+  <form id="xForm" role="dialog" aria-modal="true" aria-labelledby="xTitle">
+    <h2 id="xTitle">Exporter mes souhaits</h2>
+    <label>Format<select id="xFmt">
+      <option value="simple">Cardmarket, TCGplayer, Card Kingdom, boutiques : quantité + nom</option>
+      <option value="full">Moxfield, Archidekt, ManaBox, Cardsphere : avec extension et numéro</option>
+      <option value="csv">Tableur (CSV)</option>
+    </select></label>
+    <div class="mu" id="xInfo" style="margin:8px 0"></div>
+    <textarea id="xOut" readonly rows="8" spellcheck="false"></textarea>
+    <div class="mu" id="xMsg" aria-live="polite"></div>
+    <div class="row acts"><button type="button" class="p" id="xCopy">Copier</button><button type="button" id="xSave">Télécharger</button></div>
+    <div class="row acts"><button type="button" id="xGuide">? Comment l'importer</button><button type="button" id="xClose">Fermer</button></div>
+  </form>
+</div>
+<div id="gdlg" hidden>
+  <div id="gForm" role="dialog" aria-modal="true" aria-labelledby="gTitle">
+    <h2 id="gTitle">Guide : acheter mes souhaits en ligne</h2>
+    <div class="mu">Exporte ta liste depuis Mon Grimoire, puis colle-la sur le site marchand. Choisis ton site :</div>
+    <div id="gTabs" role="tablist"></div>
+    <div id="gBody"></div>
+    <div class="row acts"><button type="button" class="p" id="gExport">⬆ Exporter ma liste</button><button type="button" id="gClose">Fermer</button></div>
+  </div>
 </div>
 <div id="sdlg" hidden>
   <form id="sForm" role="dialog" aria-modal="true" aria-labelledby="sTitle">
@@ -1411,7 +1448,7 @@ function renderWish(){
   if(!wishOpen)return;
   let n=0,cost=0;for(const e of wish.values()){n+=e.want;cost+=wp(e)*e.want}
   $("#wSum").replaceChildren(wish.size?el("span",{},el("b",{textContent:`${n} carte(s) souhaitée(s)`}),` · ≈ `,el("b",{textContent:euro(cost)}),` pour toutes les avoir`):"Ta liste de souhaits est vide. Dans l'onglet Extension, touche ♡ sur une carte, ou ajoute toutes les cartes manquantes d'un coup.");
-  $("#wClear").hidden=!wish.size;
+  $("#wClear").hidden=!wish.size;$("#wExport").disabled=!wish.size;
   const t=norm($("#wText").value.trim()),o=$("#wSort").value;
   const a=[...wish.values()].filter(e=>words(norm(e.printed+" "+e.name),t)).sort(o==="price"?(x,y)=>wp(y)-wp(x):o==="name"?(x,y)=>x.printed.localeCompare(y.printed,"fr"):o==="new"?(x,y)=>y.added-x.added:(x,y)=>x.set.localeCompare(y.set)||x.cn.localeCompare(y.cn,undefined,{numeric:true}));
   $("#wList").replaceChildren(...a.slice(0,wShown).map(wishEl));
@@ -1431,6 +1468,81 @@ function wishEl(e){
       wbtn("","✕","Retirer",()=>dropWish(e),"Retirer des souhaits")));
 }
 function wbtn(cls,ic,txt,fn,tip){const b=el("button",{type:"button",className:cls,title:tip,ariaLabel:tip,onclick:fn});b.append(ic+" ");b.append(el("span",{className:"t",textContent:txt}));return b}
+/* ---- Export des souhaits + guide ---- */
+const wishAll=()=>[...wish.values()].sort((x,y)=>x.set.localeCompare(y.set)||x.cn.localeCompare(y.cn,undefined,{numeric:true}));
+const foilOnly=e=>!!(e.fin&&e.fin.length&&!e.fin.includes("nonfoil"));
+const csvCell=v=>{v=String(v??"");return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function wishExport(fmt){
+  const a=wishAll();
+  if(fmt==="full")return {text:a.map(e=>`${e.want} ${e.name} (${e.set.toUpperCase()}) ${e.cn}${foilOnly(e)?" *F*":""}`).join("\n"),lines:a.length,ext:"txt"};
+  if(fmt==="csv"){
+    const head="Quantite,Nom,Code extension,Extension,Numero,Langue,Foil,Prix EUR";
+    return {text:"\ufeff"+[head,...a.map(e=>[e.want,e.name,e.set.toUpperCase(),e.setName,e.cn,e.lang.toUpperCase(),foilOnly(e)?"oui":"non",(e.eur??e.eurFoil)==null?"":String(e.eur??e.eurFoil).replace(".",".")].map(csvCell).join(","))].join("\r\n"),lines:a.length,ext:"csv"};
+  }
+  const m=new Map();for(const e of a)m.set(e.name,(m.get(e.name)||0)+e.want);
+  return {text:[...m].map(([n,q])=>`${q} ${n}`).join("\n"),lines:m.size,ext:"txt"};
+}
+function renderExport(){
+  const fmt=$("#xFmt").value,r=wishExport(fmt);
+  let n=0,cost=0;for(const e of wish.values()){n+=e.want;cost+=wp(e)*e.want}
+  $("#xOut").value=r.text.replace(/^\ufeff/,"");
+  $("#xInfo").textContent=`${n} carte(s) sur ${r.lines} ligne(s) · ≈ ${euro(cost)} · noms en anglais (comme sur les sites marchands)`;
+  $("#xMsg").textContent="";
+}
+function openExport(){if(!wish.size)return;$("#gdlg").hidden=true;renderExport();$("#xdlg").hidden=false;$("#xCopy").focus()}
+$("#wExport").onclick=openExport;
+$("#xFmt").onchange=renderExport;
+$("#xClose").onclick=()=>$("#xdlg").hidden=true;
+$("#xdlg").addEventListener("click",ev=>{if(ev.target===ev.currentTarget)ev.currentTarget.hidden=true});
+$("#xCopy").onclick=async()=>{
+  const t=$("#xOut");
+  try{await navigator.clipboard.writeText(t.value);$("#xMsg").textContent="✅ Liste copiée : colle-la sur le site marchand."}
+  catch(_){t.focus();t.select();try{document.execCommand("copy");$("#xMsg").textContent="✅ Liste copiée : colle-la sur le site marchand."}catch(__){$("#xMsg").textContent="Copie impossible : sélectionne le texte et copie-le à la main."}}
+};
+$("#xSave").onclick=()=>{const r=wishExport($("#xFmt").value);download(`souhaits-grimoire-${today()}.${r.ext}`,r.text,r.ext==="csv"?"text/csv":"text/plain");$("#xMsg").textContent="Fichier téléchargé."};
+const GUIDE=[
+ {k:"Cardmarket",steps:[
+  "Dans Mon Grimoire : Collection, puis ♡ Souhaits, puis Exporter. Garde le format « quantité + nom », touche Copier.",
+  "Sur Cardmarket, connecte-toi et ouvre tes listes de recherche (« Wants »). Crée une nouvelle liste.",
+  "Ouvre la liste, colle ta liste dans le champ prévu pour une liste de cartes (une carte par ligne), puis valide avec le bouton vert « Add ».",
+  "Lis le message qui s'affiche : il indique les cartes ajoutées et celles qui n'ont pas été reconnues. Corrige les lignes refusées à la main.",
+  "Précise ensuite la langue, l'état minimum, le foil ou le prix maximum avec la « Bulk Modification » (modification groupée) de la liste.",
+  "Pour acheter, utilise le « Shopping Wizard » : il cherche les vendeurs qui ont le plus de cartes de ta liste."],
+  note:"Je n'ai pas pu confirmer la syntaxe exacte du champ pour Magic : la quantité suivie du nom anglais est le format le plus sûr. Le nom exact des menus peut varier selon ta langue.",
+  links:[["Aide Cardmarket : listes de recherche","https://help.cardmarket.com/wants-list"]]},
+ {k:"TCGplayer",steps:[
+  "Dans Mon Grimoire : ♡ Souhaits, puis Exporter. Pour viser l'impression exacte, choisis le format « avec extension et numéro » ; sinon « quantité + nom » suffit.",
+  "Sur TCGplayer, ouvre l'outil « Mass Entry » (ajout en masse au panier) et colle ta liste : une carte par ligne.",
+  "L'outil lit chaque ligne : quantité, nom, puis éventuellement le code d'extension et le numéro. Avec le nom seul, il prend n'importe quelle édition.",
+  "Si tu hésites sur un code d'extension, le bouton « Show Set Codes » affiche la liste des codes.",
+  "Vérifie les cartes trouvées, puis ajoute-les au panier."],
+  links:[["Aide TCGplayer : Mass Entry","https://help.tcgplayer.com/hc/en-us/articles/360055768913-Getting-Started-With-Mass-Entry"]]},
+ {k:"Card Kingdom",steps:[
+  "Dans Mon Grimoire : ♡ Souhaits, puis Exporter, format « quantité + nom », Copier.",
+  "Sur Card Kingdom, ouvre l'outil « Deck Builder » et colle la liste dans la zone de texte.",
+  "Règle les filtres (édition, état…) avant de lancer la recherche. Les doublons d'une même carte sont additionnés automatiquement.",
+  "Choisis les éditions proposées et ajoute au panier."],
+  links:[["Aide Card Kingdom : Deck Builder","https://blog.cardkingdom.com/deck-builder-craft-your-next-deck/"]]},
+ {k:"Autres sites",steps:[
+  "Moxfield, Archidekt, ManaBox, Cardsphere et beaucoup de boutiques en ligne acceptent le format « avec extension et numéro » : une ligne par carte, par exemple « 2 Nom de la carte (CODE) 123 ». Les cartes uniquement foil sont suivies de *F*.",
+  "Dans Mon Grimoire : ♡ Souhaits, puis Exporter, format « avec extension et numéro », Copier.",
+  "Sur le site, cherche une option du genre « importer une liste », « coller une decklist » ou « mass entry », colle le texte et valide.",
+  "Si le site ne comprend pas ce texte, essaie le format « quantité + nom », ou le fichier tableur (CSV) pour les outils qui acceptent un fichier."],
+  note:"Les noms sont toujours en anglais : c'est ce que reconnaissent les sites marchands.",links:[]}];
+let gTab=0;
+function renderGuide(){
+  $("#gTabs").replaceChildren(...GUIDE.map((g,i)=>{const b=el("button",{type:"button",textContent:g.k,className:i===gTab?"on":"",onclick:()=>{gTab=i;renderGuide()}});b.setAttribute("role","tab");b.setAttribute("aria-selected",i===gTab);return b}));
+  const g=GUIDE[gTab],ol=el("ol",{});for(const t of g.steps)ol.append(el("li",{textContent:t}));
+  const body=[ol];
+  if(g.note)body.push(el("div",{className:"note mu",textContent:g.note}));
+  for(const [t,u] of g.links)body.push(el("div",{className:"mu"},el("a",{href:u,target:"_blank",rel:"noopener",textContent:"↗ "+t})));
+  $("#gBody").replaceChildren(...body);
+}
+function openGuide(){$("#xdlg").hidden=true;renderGuide();$("#gdlg").hidden=false}
+$("#wGuide").onclick=openGuide;$("#xGuide").onclick=openGuide;
+$("#gClose").onclick=()=>$("#gdlg").hidden=true;
+$("#gExport").onclick=()=>{if(!wish.size){$("#gdlg").hidden=true;toast("Ta liste de souhaits est vide : ajoute d'abord des cartes.");return}openExport()};
+$("#gdlg").addEventListener("click",ev=>{if(ev.target===ev.currentTarget)ev.currentTarget.hidden=true});
 function wantQty(e,d){commitLocal([{...e,want:e.want+d}],[]).then(refresh)}
 function dropWish(e){const old={...e};commitLocal([],[e.id]).then(()=>{refresh();toast(`${old.printed} retirée des souhaits`,"Annuler",()=>commitLocal([old],[]).then(refresh))})}
 async function acquireWish(e){
