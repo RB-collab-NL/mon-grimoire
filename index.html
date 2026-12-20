@@ -135,6 +135,11 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 #bkInfo.warn,#restoreInfo.warn{color:#b45309;font-weight:700}
 @media(prefers-color-scheme:dark){#bkInfo.warn,#restoreInfo.warn{color:#fbbf24}}
 #pAge .lnk{margin:0 0 0 4px;padding:2px 8px}
+.stat #pAge{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:4px;font-size:.78rem;line-height:1.25}
+.stat.big #pAge #pAgeTxt{font-size:.78rem;font-weight:400}
+.stat.big #pAge.warn #pAgeTxt{font-weight:700}
+.stat #pAge[hidden]{display:none}
+.stat #pAge .lnk{margin:0;padding:6px 14px;font-size:.8rem}
 #pAge.warn #pAgeTxt{color:#b45309;font-weight:700}
 @media(prefers-color-scheme:dark){#pAge.warn #pAgeTxt{color:#fbbf24}}
 .lnk{margin-top:4px;padding:4px 10px;font-size:.85rem}
@@ -200,10 +205,9 @@ input[type=file]{max-width:100%}
     <div class="stat big"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="13" height="17" rx="2"/><path d="M3.5 7v12.5A1.5 1.5 0 0 0 5 21h10"/></svg><b id="hCards">0</b><span>Cartes</span></div>
     <div class="stat big"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 4.8-9 4.8-9-4.8z"/><path d="m3 12.2 9 4.8 9-4.8"/><path d="m3 16.4 9 4.8 9-4.8"/></svg><b id="hSets">0</b><span>Extensions possédées</span></div>
     <button type="button" class="stat sync" id="syncState" data-k="off" title="Touche pour synchroniser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12A8.5 8.5 0 0 1 6 18l-2-2"/><path d="M3.5 12A8.5 8.5 0 0 1 18 6l2 2"/><path d="M20 3.5V8h-4.5"/><path d="M4 20.5V16h4.5"/></svg><b>Synchronisation</b><small id="syncWhen"></small><small id="syncSt"></small></button>
-    <div class="stat big"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6.8A6.5 6.5 0 1 0 17 17.2"/><path d="M5 10.5h9M5 13.5h9"/></svg><b id="hCost">0 €</b><span>Coût estimé</span></div>
+    <div class="stat big"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6.8A6.5 6.5 0 1 0 17 17.2"/><path d="M5 10.5h9M5 13.5h9"/></svg><b id="hCost">0 €</b><span>Coût estimé</span><div class="mu" id="pAge" hidden><span id="pAgeTxt"></span> <button type="button" class="lnk" id="pHead">↻ Actualiser</button></div></div>
   </div>
   <div class="hnotes">
-    <div class="mu" id="pAge" hidden><span id="pAgeTxt"></span> <button type="button" class="lnk" id="pHead">↻ Actualiser</button></div>
     <div class="mu" id="bkNudge" hidden><button type="button" class="lnk" id="bkGo"></button></div>
   </div>
   <div class="box" id="lastBox">
