@@ -34,6 +34,10 @@ h1{font-size:1.25rem;margin:0}
 button.stat{cursor:pointer;min-height:118px;transition:transform .1s}
 button.stat:active{transform:scale(.97)}
 .stat.sync b{font-size:1.05rem;line-height:1.2}
+.stat.big{align-items:center;text-align:center;justify-content:center;gap:6px}
+.stat.big svg{width:34px;height:34px;margin:0;padding:0}
+.stat.big b{font-size:clamp(1.7rem,8vw,2.5rem);line-height:1.05;overflow-wrap:normal;white-space:nowrap}
+.stat.big span{font-size:1rem;font-weight:600}
 .stat.sync::after{content:"";position:absolute;top:12px;right:12px;width:11px;height:11px;border-radius:50%;background:#9aa0b2}
 .stat.sync[data-k=ok]::after{background:#2e9e5b}
 .stat.sync[data-k=busy]::after{background:var(--ac);animation:pulse 1s infinite}
@@ -42,7 +46,7 @@ button.stat:active{transform:scale(.97)}
 .stat.sync[data-k=busy] svg{animation:spin 1.1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes pulse{50%{opacity:.35}}
-@media(max-width:359px){.stat{padding:11px}.stat b{font-size:1.3rem}.stat.sync b{font-size:.84rem;overflow-wrap:normal}}
+@media(max-width:359px){.stat{padding:11px}.stat b{font-size:1.3rem}.stat.big b{font-size:1.55rem}.stat.sync b{font-size:.84rem;overflow-wrap:normal}}
 .hnotes{margin-bottom:10px}
 .hnotes>div{margin-bottom:6px}
 #lastCard{display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
@@ -150,6 +154,8 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 @media(min-width:900px){
   header,main{max-width:1400px;padding:16px 24px}
   .tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .stat.big b{font-size:clamp(2.2rem,2.6vw,3rem)}
+  .stat{min-height:150px}
   #lastCard .pw{width:300px}
   #tabs button{max-width:200px}
   h1{font-size:1.5rem}
@@ -191,10 +197,10 @@ input[type=file]{max-width:100%}
 <main>
 <section id="home">
   <div class="tiles">
-    <div class="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="13" height="17" rx="2"/><path d="M3.5 7v12.5A1.5 1.5 0 0 0 5 21h10"/></svg><b id="hCards">0</b><span>Cartes</span></div>
-    <div class="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 4.8-9 4.8-9-4.8z"/><path d="m3 12.2 9 4.8 9-4.8"/><path d="m3 16.4 9 4.8 9-4.8"/></svg><b id="hSets">0</b><span>Extensions possédées</span></div>
+    <div class="stat big"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="13" height="17" rx="2"/><path d="M3.5 7v12.5A1.5 1.5 0 0 0 5 21h10"/></svg><b id="hCards">0</b><span>Cartes</span></div>
+    <div class="stat big"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 4.8-9 4.8-9-4.8z"/><path d="m3 12.2 9 4.8 9-4.8"/><path d="m3 16.4 9 4.8 9-4.8"/></svg><b id="hSets">0</b><span>Extensions possédées</span></div>
     <button type="button" class="stat sync" id="syncState" data-k="off" title="Touche pour synchroniser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12A8.5 8.5 0 0 1 6 18l-2-2"/><path d="M3.5 12A8.5 8.5 0 0 1 18 6l2 2"/><path d="M20 3.5V8h-4.5"/><path d="M4 20.5V16h4.5"/></svg><b>Synchronisation</b><small id="syncWhen"></small><small id="syncSt"></small></button>
-    <div class="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6.8A6.5 6.5 0 1 0 17 17.2"/><path d="M5 10.5h9M5 13.5h9"/></svg><b id="hCost">0 €</b><span>Coût estimé</span></div>
+    <div class="stat big"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6.8A6.5 6.5 0 1 0 17 17.2"/><path d="M5 10.5h9M5 13.5h9"/></svg><b id="hCost">0 €</b><span>Coût estimé</span></div>
   </div>
   <div class="hnotes">
     <div class="mu" id="pAge" hidden><span id="pAgeTxt"></span> <button type="button" class="lnk" id="pHead">↻ Actualiser</button></div>
