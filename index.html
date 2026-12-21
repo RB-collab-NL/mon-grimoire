@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1f2433">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nlmnhhTqGuw8ZXvQYyqf+u7KCgEVY7XCNRsHU/LeVpU='; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.scryfall.io https://*.scryfall.com; font-src 'self'; connect-src 'self' https://api.scryfall.com https://evddslqrmixebuurmlni.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-15m/3d346RrwIcP4bqutIijmUDEr9MkBHNd94qEKDtY='; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.scryfall.io https://*.scryfall.com; font-src 'self'; connect-src 'self' https://api.scryfall.com https://evddslqrmixebuurmlni.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Mon Grimoire – collection de cartes</title>
 <link rel="manifest" href="manifest.json">
@@ -85,6 +85,9 @@ button.stat:active{transform:scale(.97)}
 #gBody code{background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:1px 6px;font-size:.85rem;overflow-wrap:anywhere}
 #gBody .note{background:var(--bg);border-radius:8px;padding:8px 10px;margin-top:8px}
 #gBody a{color:var(--ac)}
+#aOkL{display:flex;gap:10px;align-items:flex-start;font-size:.88rem;line-height:1.35;margin:4px 0 8px;color:var(--mu)}
+#aOkL input{flex:none;width:20px;height:20px;margin:0}
+#acct a,.legal a{color:var(--ac)}
 #wCols{display:flex;gap:6px;align-items:center}
 #wCols button{width:44px;padding:9px 0}
 #wCols button.on{background:var(--ac);border-color:var(--ac);color:#fff}
@@ -420,7 +423,8 @@ input[type=file]{max-width:100%}
     <form id="aForm" class="acct-out">
       <p class="mu">Connecte-toi pour retrouver ta collection sur tous tes appareils : les modifications partent toutes seules. Sans compte, l'application reste utilisable, la collection reste alors sur cet appareil.</p>
       <div class="row"><input id="aMail" class="g" type="email" placeholder="Adresse e-mail" autocomplete="email" autocapitalize="off"></div>
-      <div class="row"><input id="aPass" class="g" type="password" placeholder="Mot de passe (6 caractères minimum)" autocomplete="current-password"></div>
+      <div class="row"><input id="aPass" class="g" type="password" placeholder="Mot de passe" autocomplete="current-password"></div>
+      <label id="aOkL"><input type="checkbox" id="aOk"><span>Pour créer un compte : j'ai lu les <a href="mentions.html" target="_blank" rel="noopener">mentions légales et la politique de confidentialité</a>.</span></label>
       <div class="row"><button class="p g">Se connecter</button><button type="button" class="g" id="aUp">Créer un compte</button></div>
       <button type="button" id="aForgot" class="lnk">Mot de passe oublié</button>
     </form>
@@ -430,15 +434,16 @@ input[type=file]{max-width:100%}
       <button type="button" id="aDel" class="lnk">Supprimer mon compte</button>
     </div>
     <div id="acctAsk" hidden>
-      <p class="mu">Cet appareil contient une collection qui vient d'un autre compte. Que veux-tu en faire ?</p>
+      <p class="mu" id="askTxt"></p>
       <div class="row"><button class="p g" id="askMerge" type="button">L'ajouter à ce compte</button><button class="g" id="askReplace" type="button">Repartir de ce compte (efface la copie de cet appareil)</button></div>
+      <button type="button" id="askNo" class="lnk">Annuler et me déconnecter</button>
     </div>
     <form id="acctNew" hidden>
       <p class="mu">Choisis un nouveau mot de passe.</p>
-      <div class="row"><input id="nPass" class="g" type="password" autocomplete="new-password" placeholder="Nouveau mot de passe"><button class="p">Enregistrer</button></div>
+      <div class="row"><input id="nPass" class="g" type="password" autocomplete="new-password" placeholder="Nouveau mot de passe (8 caractères minimum)"><button class="p">Enregistrer</button></div>
     </form>
     <div id="aMsg" class="mu" style="white-space:pre-line" aria-live="polite"></div>
-    <p class="mu">Ton e-mail et tes cartes sont hébergés par Supabase (serveurs à Londres). Toi seul peux lire tes cartes. Tu peux supprimer ton compte et toutes tes données en ligne à tout moment.</p>
+    <p class="mu">Ton e-mail et tes cartes sont hébergés par Supabase (serveurs à Londres). Les autres utilisateurs ne peuvent pas voir tes cartes. Tu peux supprimer ton compte et toutes tes données en ligne à tout moment.</p>
   </div>
   <div class="box">
     <h2>Sauvegarde et transfert PC ↔ mobile</h2>
@@ -475,7 +480,7 @@ input[type=file]{max-width:100%}
     <p class="mu">Estimations en euros fournies par Scryfall, basées sur la version anglaise de la même édition. L'état de la carte n'est pas pris en compte.</p>
     <button id="prices">Actualiser les prix</button> <span id="priceMsg" class="mu"></span>
   </div>
-  <p class="mu">Données et images : Scryfall. Projet personnel non officiel, non affilié à Wizards of the Coast.</p>
+  <p class="mu legal">Données et images : Scryfall. Mon Grimoire est un contenu de fan non officiel, ni approuvé ni soutenu par Wizards of the Coast. <a href="mentions.html" target="_blank" rel="noopener">Mentions légales et confidentialité</a></p>
 </section>
 </main>
 <nav id="tabs" aria-label="Sections">
@@ -1990,9 +1995,10 @@ $("#prices").onclick=refreshPrices;$("#pHead").onclick=refreshPrices;
 
 /* Compte et synchronisation (Supabase) : appels directs à l'API, sans bibliothèque, pour que l'appli démarre aussi hors connexion */
 const SB="https://evddslqrmixebuurmlni.supabase.co",SBKEY="sb_publishable_BJrhCdSjdnH73v7BGLFtLw_bJ0_2SZl";
+const PW_MIN=8,WAIT_KEY="grimoire.mailWait",LINK_KEY="grimoire.linkAsk"; /* e-mail attendu après inscription / oubli ; compte ouvert par un lien à confirmer */
 const SES_KEY="grimoire.session",LAST_KEY="grimoire.lastUser",pullKey=u=>"grimoire.pull."+u;
 const AUTH_ERR={invalid_credentials:"E-mail ou mot de passe incorrect.",email_not_confirmed:"E-mail pas encore confirmé : clique sur le lien reçu par e-mail.",
-  user_already_exists:"Un compte existe déjà avec cet e-mail : connecte-toi.",weak_password:"Mot de passe trop faible (6 caractères minimum).",
+  user_already_exists:"Un compte existe déjà avec cet e-mail : connecte-toi.",weak_password:"Mot de passe trop faible ou trop courant : choisis-en un plus long.",
   over_email_send_rate_limit:"Trop d'e-mails envoyés pour le moment, réessaie plus tard.",over_request_rate_limit:"Trop de tentatives, réessaie dans quelques minutes.",
   email_address_not_authorized:"Cette adresse ne peut pas encore recevoir d'e-mail : le service d'envoi est limité pendant les tests.",
   signup_disabled:"La création de compte est désactivée.",validation_failed:"Adresse e-mail invalide.",same_password:"Choisis un mot de passe différent de l'ancien."};
@@ -2051,7 +2057,7 @@ function renderAcct(){
   if(!ses)setSyncState("off");else if(askPending)setSyncState("ask");
 }
 function signOutLocal(msg){
-  ses=null;ls(SES_KEY,null);ls("grimoire.lastSync",null);lastSyncAt=null;askPending=false;recovering=false;clearTimeout(syncTimer);
+  ses=null;ls(SES_KEY,null);ls(LINK_KEY,null);ls("grimoire.lastSync",null);lastSyncAt=null;askPending=false;recovering=false;clearTimeout(syncTimer);
   renderAcct();if(msg)aMsg(msg);
 }
 
@@ -2139,13 +2145,17 @@ async function syncNow(){
 /* Connexion */
 async function onSession(){
   const last=ls(LAST_KEY);
-  if(last&&last!==ses.uid&&(col.size||deadM.size)){askPending=true;renderAcct();return}
+  /* ne jamais mélanger en silence des cartes ou souhaits locaux avec un autre compte, ni avec un compte ouvert par un lien non demandé ici */
+  const data=col.size||wish.size||deadM.size,link=ls(LINK_KEY)===ses.uid;
+  if(last!==ses.uid&&data&&(last||link)){
+    $("#askTxt").textContent=(last?"Cet appareil contient une collection qui vient d'un autre compte.":"Ce lien ouvre un compte qui n'a pas été demandé depuis cet appareil.")+` Tu es connecté avec ${ses.mail||"un autre compte"}. Que veux-tu faire de la collection de cet appareil ?`;
+    askPending=true;renderAcct();return}
   await adopt(last===ses.uid?"keep":"merge");
 }
 async function adopt(mode){
   if(mode==="replace"){await wipeLocal();ls(pullKey(ses.uid),null)}
   if(mode==="merge"){ls(pullKey(ses.uid),null);await markAllDirty()}
-  ls(LAST_KEY,ses.uid);askPending=false;renderAcct();
+  ls(LAST_KEY,ses.uid);ls(LINK_KEY,null);ls(WAIT_KEY,null);askPending=false;renderAcct();
   await syncNow();
 }
 const creds=()=>({email:$("#aMail").value.trim(),password:$("#aPass").value});
@@ -2163,9 +2173,11 @@ $("#aForm").onsubmit=async ev=>{
 $("#aUp").onclick=async()=>{
   const {email,password}=creds();
   if(!email){aMsg("Saisis ton e-mail.");return}
-  if(password.length<6){aMsg("Mot de passe : 6 caractères minimum.");return}
+  if(password.length<PW_MIN){aMsg(`Mot de passe : ${PW_MIN} caractères minimum.`);return}
+  if(!$("#aOk").checked){aMsg("Pour créer un compte, coche la case après avoir lu les mentions légales et la politique de confidentialité.");return}
   aMsg("Création du compte…");
   try{
+    ls(WAIT_KEY,email.toLowerCase());
     const j=await authApi("/signup?redirect_to="+redirectUrl(),{body:{email,password}});
     if(j.access_token){setSes(j);$("#aPass").value="";aMsg("");renderAcct();await onSession()}
     else aMsg("Presque fini : un e-mail de confirmation vient d'être envoyé. Clique sur le lien, puis reviens te connecter ici.\nSi tu avais déjà un compte, utilise « Se connecter ».");
@@ -2174,13 +2186,14 @@ $("#aUp").onclick=async()=>{
 $("#aForgot").onclick=async()=>{
   const {email}=creds();
   if(!email){aMsg("Saisis ton e-mail ci-dessus, puis réessaie.");return}
+  ls(WAIT_KEY,email.toLowerCase());
   try{await authApi("/recover?redirect_to="+redirectUrl(),{body:{email}});aMsg("Si un compte existe pour cette adresse, un e-mail vient d'être envoyé.")}
   catch(err){aMsg(netErr(err)?"Pas de connexion internet.":err.message)}
 };
 $("#acctNew").onsubmit=async ev=>{
   ev.preventDefault();
   const p=$("#nPass").value;
-  if(p.length<6){aMsg("6 caractères minimum.");return}
+  if(p.length<PW_MIN){aMsg(`${PW_MIN} caractères minimum.`);return}
   try{
     await authApi("/user",{method:"PUT",token:await getToken(),body:{password:p}});
     recovering=false;$("#nPass").value="";renderAcct();aMsg("Mot de passe modifié.");await onSession();
@@ -2211,6 +2224,7 @@ $("#aOut").onclick=async()=>{
 })();
 $("#askMerge").onclick=()=>adopt("merge");
 $("#askReplace").onclick=()=>adopt("replace");
+$("#askNo").onclick=async()=>{const t=ses&&ses.access;if(t)try{await authApi("/logout?scope=local",{token:t})}catch(_){}signOutLocal("Déconnecté. Ta collection reste sur cet appareil.")};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncNow()});
 window.addEventListener("online",syncNow);
 window.addEventListener("offline",()=>{if(ses)setSyncState("offline")});
@@ -2226,6 +2240,7 @@ async function handleHash(){
   try{
     const access=h.get("access_token"),user=await authApi("/user",{method:"GET",token:access});
     setSes({access_token:access,refresh_token:h.get("refresh_token"),expires_at:+h.get("expires_at")||undefined,expires_in:+h.get("expires_in")||3600},user);
+    ls(LINK_KEY,ls(LAST_KEY)===user.id||(user.email&&ls(WAIT_KEY)===String(user.email).toLowerCase())?null:user.id);
     if(h.get("type")==="recovery"){recovering=true;renderAcct();aMsg("Choisis un nouveau mot de passe.")}
     else{renderAcct();aMsg("E-mail confirmé : tu es connecté.");await onSession()}
   }catch(err){aMsg("Lien invalide ou expiré : "+err.message)}
