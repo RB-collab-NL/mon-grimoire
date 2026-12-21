@@ -88,6 +88,31 @@ button.stat:active{transform:scale(.97)}
 #wCols button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 #wMore{width:100%;margin:6px 0 12px}
 .hnotes>div{margin-bottom:6px}
+#insBox h2{margin:0 0 8px;font-size:1.1rem}
+#insTabs{margin-bottom:8px}
+#insTabs button{padding:9px 6px;font-size:.88rem}
+#insBody{min-width:0}
+#insBody .cap{font-size:.78rem;line-height:1.3;margin-top:8px}
+.ichart{width:100%;height:auto;display:block;color:var(--ac)}
+.ichart text{fill:var(--mu);font-size:10px}
+.ichart .gl{stroke:var(--bd);stroke-width:1}
+.ichart .ar{fill:currentColor;opacity:.16}
+.ichart .ln{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.ichart .dt{fill:currentColor}
+.irow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--bd);min-width:0}
+.irow:last-child{border-bottom:0}
+.irow .rk{flex:none;width:1.4rem;text-align:center;font-weight:700;color:var(--mu);font-size:.85rem}
+.irow .th{flex:none;width:44px}
+.irow .th img,.irow .th .ph{width:44px;aspect-ratio:488/680;height:auto;border-radius:4px;background:var(--bd);display:block;cursor:zoom-in}
+.irow .t{flex:1;min-width:0}
+.irow .t b{display:block;font-size:.92rem;line-height:1.2;overflow-wrap:anywhere}
+.irow .t .mu{font-size:.76rem;line-height:1.25;overflow-wrap:anywhere}
+.irow .pr{flex:none;text-align:right;font-weight:700;font-size:.95rem;white-space:nowrap}
+.irow .pr small{display:block;font-weight:400;color:var(--mu);font-size:.74rem}
+.irow .t .pbar{margin-top:5px}
+.pbar{height:8px;background:var(--bd);border-radius:4px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--ac);border-radius:4px}
+#insMore{width:100%;margin-top:8px}
 #lastCard{display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
 #lastCard .pw{width:min(62%,240px)}
 #lastBox h2{text-align:center;font-size:1.5rem}
@@ -206,6 +231,9 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff}
   .tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
   .stat.big b{font-size:clamp(2.2rem,2.6vw,3rem)}
   .stat{min-height:150px}
+  #home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0 14px;align-items:start}
+  #home .tiles,#home .hnotes{grid-column:1/-1}
+  #insBody{max-height:max(260px,calc(100vh - 520px));overflow-y:auto;overscroll-behavior:contain}
   #lastCard{gap:8px}
   #lastCard .zbtn{padding:7px 16px}
   #lastCard .pw{width:auto;height:clamp(170px,calc(100vh - 670px),440px)}
@@ -263,6 +291,10 @@ input[type=file]{max-width:100%}
   <div class="box" id="lastBox">
     <h2>Dernier ajout</h2>
     <div id="lastCard"></div>
+  </div>
+  <div class="box" id="insBox" hidden>
+    <div class="seg" id="insTabs" role="tablist" aria-label="Ma collection en chiffres"><button type="button" role="tab" data-v="curve">Valeur</button><button type="button" role="tab" data-v="top">Plus chères</button><button type="button" role="tab" data-v="sets">Extensions</button></div>
+    <div id="insBody"></div>
   </div>
 </section>
 <section id="add" hidden>
@@ -739,7 +771,7 @@ function refresh(){
   for(const e of col.values()){n+=e.qty;v+=(price(e)||0)*e.qty;sets.set(e.set,e.setName)}
   renderPAge();renderBackup();
   $("#hCards").textContent=n.toLocaleString("fr-FR");$("#hSets").textContent=sets.size.toLocaleString("fr-FR");$("#hCost").textContent=euro(v);
-  renderLast();
+  renderLast();renderIns();
   const s=$("#fSet"),cur=s.value;
   s.replaceChildren(new Option("Toutes extensions",""),...[...sets].sort((a,b)=>a[1].localeCompare(b[1])).map(([k,name])=>new Option(name,k)));
   s.value=sets.has(cur)?cur:"";
@@ -833,6 +865,83 @@ function renderLast(){
     el("div",{className:"mu",textContent:`${last.set.toUpperCase()} #${last.cn} · ${last.setName||""}`}),
     el("div",{className:"mu",textContent:`${last.lang.toUpperCase()} · ${last.cond}${last.foil?" · Foil":""} · × ${last.qty} · ${p==null?"prix inconnu":euro(p)}`}),
     when?el("div",{className:"mu",textContent:"Ajoutée le "+when}):"",zb));
+}
+/* Accueil : « Ma collection en chiffres » (3 vues légères, calculées à l'affichage de l'accueil seulement) */
+const HV_KEY="grimoire.hview";
+let hView=ls(HV_KEY)||"curve",hSetsAll=false,hSetsAsked=false;
+for(const b of document.querySelectorAll("#insTabs button"))b.onclick=()=>{hView=b.dataset.v;ls(HV_KEY,hView);renderIns()};
+function renderIns(){
+  const box=$("#insBox");
+  if($("#home").hidden)return;
+  box.hidden=!col.size;if(!col.size)return;
+  if(!["curve","top","sets"].includes(hView))hView="curve";
+  for(const b of document.querySelectorAll("#insTabs button")){const on=b.dataset.v===hView;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)}
+  $("#insBody").replaceChildren(hView==="top"?insTop():hView==="sets"?insSets():insCurve());
+}
+const euroK=v=>v>=1000?Math.round(v).toLocaleString("fr-FR")+" €":v>=100?Math.round(v)+" €":v.toLocaleString("fr-FR",{maximumFractionDigits:v<10?2:0})+" €";
+const dShort=t=>new Date(t).toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"2-digit"});
+/* 1. Valeur de la collection au fil des ajouts (prix d'aujourd'hui) */
+function insCurve(){
+  const a=[];let first=Infinity;
+  for(const e of col.values()){const t=e.added||0;if(t&&t<first)first=t;a.push([t,(price(e)||0)*e.qty])}
+  const wrap=el("div",{});
+  if(first===Infinity){wrap.append(el("div",{className:"mu",textContent:"Les dates d'ajout manquent : la courbe se dessinera avec tes prochains ajouts."}));return wrap}
+  const day=864e5,key=t=>Math.floor((t||first)/day);
+  const days=new Set(a.map(x=>key(x[0]))),span=(Date.now()-first)/day;
+  const step=days.size<=60?1:span<=800?7:30;
+  const m=new Map();
+  for(const [t,v] of a){const k=Math.floor(key(t)/step);m.set(k,(m.get(k)||0)+v)}
+  const ks=[...m.keys()].sort((x,y)=>x-y);let cum=0;
+  const pts=ks.map(k=>{cum+=m.get(k);return [(k*step+step-1)*day,cum]});
+  if(pts.length<2){
+    wrap.append(el("div",{className:"mu",textContent:`Toutes tes cartes ont été ajoutées le ${dShort(first)} : la courbe se dessinera au fil de tes prochains ajouts. Valeur actuelle : ${euro(cum)}.`}));return wrap}
+  const W=320,H=150,L=44,R=8,T=10,B=22,max=cum||1,t0=pts[0][0],t1=Math.max(pts[pts.length-1][0],t0+day);
+  const X=t=>L+(t-t0)/(t1-t0)*(W-L-R),Y=v=>T+(1-v/max)*(H-T-B);
+  const line=pts.map(([t,v],i)=>(i?"L":"M")+X(t).toFixed(1)+" "+Y(v).toFixed(1)).join(" ");
+  const area=line+` L${X(t1).toFixed(1)} ${Y(0)} L${X(t0).toFixed(1)} ${Y(0)}Z`;
+  const last=pts[pts.length-1];
+  wrap.insertAdjacentHTML("beforeend",`<svg class="ichart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Valeur cumulée de la collection : de ${euroK(pts[0][1])} le ${dShort(t0)} à ${euroK(cum)} le ${dShort(last[0])}">
+<line class="gl" x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}"/><line class="gl" x1="${L}" x2="${W-R}" y1="${Y(max/2)}" y2="${Y(max/2)}"/><line class="gl" x1="${L}" x2="${W-R}" y1="${Y(max)}" y2="${Y(max)}"/>
+<text x="${L-5}" y="${Y(max)+3}" text-anchor="end">${euroK(max)}</text><text x="${L-5}" y="${Y(max/2)+3}" text-anchor="end">${euroK(max/2)}</text><text x="${L-5}" y="${Y(0)+3}" text-anchor="end">0 €</text>
+<text x="${L}" y="${H-5}" text-anchor="start">${dShort(t0)}</text><text x="${W-R}" y="${H-5}" text-anchor="end">${dShort(last[0])}</text>
+<path class="ar" d="${area}"/><path class="ln" d="${line}"/><circle class="dt" cx="${X(last[0]).toFixed(1)}" cy="${Y(cum).toFixed(1)}" r="3.5"/></svg>`);
+  wrap.append(el("div",{className:"mu cap",textContent:"Valeur de tes cartes cumulée selon leur date d'ajout, aux prix d'aujourd'hui. Ce n'est pas un historique des prix."}));
+  return wrap;
+}
+/* 2. Les 10 cartes les plus chères (prix à l'unité) */
+function insTop(){
+  const top=[...col.values()].filter(e=>(price(e)||0)>0).sort((x,y)=>price(y)-price(x)).slice(0,10);
+  const wrap=el("div",{});
+  if(!top.length){wrap.append(el("div",{className:"mu",textContent:"Aucun prix connu pour l'instant : touche « Actualiser » dans le coût estimé."}));return wrap}
+  top.forEach((e,i)=>wrap.append(el("div",{className:"irow"},
+    el("span",{className:"rk",textContent:i+1}),
+    el("div",{className:"th"},picture(e.img,e.big||e.img)),
+    el("div",{className:"t"},el("b",{textContent:e.printed||e.name}),el("div",{className:"mu",textContent:`${e.set.toUpperCase()} #${e.cn} · ${e.lang.toUpperCase()} · ${e.cond}${e.foil?" · Foil":""}`})),
+    el("div",{className:"pr"},euro(price(e)),e.qty>1?el("small",{textContent:`× ${e.qty} = ${euro(price(e)*e.qty)}`}):""))));
+  wrap.append(el("div",{className:"mu cap",textContent:"Classées par prix d'une carte. Touche une image pour l'agrandir."}));
+  return wrap;
+}
+/* 3. Progression par extension : cartes différentes possédées / cartes de l'extension */
+function insSets(){
+  const tot=new Map();const sc=setsCache||((ls(S_KEY)||{}).d);
+  if(Array.isArray(sc))for(const x of sc)tot.set(x.code,x.n);
+  else if(!hSetsAsked){hSetsAsked=true;loadSets().then(()=>{if(hView==="sets")renderIns()}).catch(()=>{})}
+  const by=new Map();
+  for(const e of col.values()){let o=by.get(e.set);if(!o)by.set(e.set,o={code:e.set,name:e.setName||e.set.toUpperCase(),cns:new Set()});o.cns.add(e.cn)}
+  const rows=[...by.values()].map(o=>{const n=tot.get(o.code)||0,have=o.cns.size;return {...o,have,n,pct:n?Math.min(100,have/n*100):-1}})
+    .sort((x,y)=>y.pct-x.pct||y.have-x.have||x.name.localeCompare(y.name,"fr"));
+  const wrap=el("div",{}),shown=hSetsAll?rows:rows.slice(0,8);
+  for(const r of shown){
+    const pct=r.pct<0?"":(r.pct>=10||r.pct===0?Math.round(r.pct):r.pct.toFixed(1).replace(".",","))+" %";
+    wrap.append(el("div",{className:"irow"},el("div",{className:"t"},
+      el("b",{},setMark(r.code,r.name)),
+      el("div",{className:"mu",textContent:r.n?`${r.have} / ${r.n} cartes`:`${r.have} carte(s) différente(s)`}),
+      r.n?el("div",{className:"pbar",role:"progressbar","aria-valuemin":0,"aria-valuemax":100,"aria-valuenow":Math.round(r.pct)},el("i",{style:`width:${r.pct.toFixed(1)}%`})):""),
+      el("div",{className:"pr",textContent:pct})));
+  }
+  if(rows.length>8)wrap.append(el("button",{type:"button",id:"insMore",textContent:hSetsAll?"Réduire la liste":`Voir les ${rows.length} extensions`,onclick:()=>{hSetsAll=!hSetsAll;renderIns()}}));
+  wrap.append(el("div",{className:"mu cap",textContent:"Cartes différentes possédées (toutes langues, finitions et états confondus) sur le total de l'extension selon Scryfall, variantes comprises."}));
+  return wrap;
 }
 function itemEl(e){
   const w=entryPic(e);
