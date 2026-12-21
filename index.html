@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1f2433">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nlmnhhTqGuw8ZXvQYyqf+u7KCgEVY7XCNRsHU/LeVpU='; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.scryfall.io https://*.scryfall.com; font-src 'self'; connect-src 'self' https://api.scryfall.com https://evddslqrmixebuurmlni.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
 <title>Mon Grimoire – collection de cartes</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -553,6 +555,8 @@ input[type=file]{max-width:100%}
 
 <script>
 "use strict";
+/* Anti-cadre : l'application ne s'affiche pas dans la page d'un autre site (protection contre le détournement de clics) */
+if(window.top!==window.self){document.documentElement.style.display="none"}
 const $=s=>document.querySelector(s);
 const API="https://api.scryfall.com";
 const col=new Map();
