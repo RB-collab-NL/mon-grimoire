@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1f2433">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-15m/3d346RrwIcP4bqutIijmUDEr9MkBHNd94qEKDtY='; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.scryfall.io https://*.scryfall.com; font-src 'self'; connect-src 'self' https://api.scryfall.com https://evddslqrmixebuurmlni.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IKgEY751QB1NQNFJgpD9uxzTDGbAEE3i6PFeFqjtAMQ='; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.scryfall.io https://*.scryfall.com; font-src 'self'; connect-src 'self' https://api.scryfall.com https://evddslqrmixebuurmlni.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Mon Grimoire – collection de cartes</title>
 <link rel="manifest" href="manifest.json">
@@ -156,7 +156,7 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 #prog .bar{flex:1 1 100%;order:5;height:10px;border-radius:5px;background:var(--bd);overflow:hidden;margin:4px 0}
 #prog .bar i{display:block;height:100%;background:var(--ac);border-radius:5px;transition:width .3s}
 #prog .mu{margin:0}
-.item.miss{opacity:.4;filter:grayscale(1)}
+.item.miss{opacity:.4}
 .item.miss:hover{opacity:.75}
 .item .i{flex:1;min-width:0;overflow-wrap:anywhere}
 .q{display:flex;align-items:center;gap:6px}
@@ -197,14 +197,13 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 #wishView.selmode .wtile::after{content:"";position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:50%;border:2px solid var(--ac);background:var(--card);box-sizing:border-box;z-index:2;pointer-events:none}
 #wishView.selmode .wtile.sel{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}
 #wishView.selmode .wtile.sel::after{content:"✓";background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
-#wishView.selmode .wtile .pw .flip{left:4px;right:auto;top:auto;bottom:4px}
 #wishView.selmode .wtile .pw img,#wishView.selmode .wtile .pw .ph{cursor:pointer}
 #selDel.arm{background:#b3261e;color:#fff;border-color:#b3261e}
 #col.selmode .item:not(.miss){position:relative;cursor:pointer}
 #col.selmode .item:not(.miss)::after{content:"";position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;border:2px solid var(--ac);background:var(--card);box-sizing:border-box;z-index:2}
 #col.selmode .item.sel{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}
 #col.selmode .item.sel::after{content:"✓";background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
-#col.selmode .item .pw .flip{left:4px;right:auto;top:auto;bottom:4px}
+#col.selmode .item .pw .flip{display:none}
 #bkNudge .lnk{margin:0;padding:2px 10px;color:#b45309;border-color:#b45309}
 @media(prefers-color-scheme:dark){#bkNudge .lnk{color:#fbbf24;border-color:#fbbf24}}
 #bkInfo.warn,#restoreInfo.warn{color:#b45309;font-weight:700}
@@ -806,7 +805,11 @@ function renderPAge(){
 function totalValue(){let v=0;for(const e of col.values())v+=(price(e)||0)*e.qty;return v}
 let pricing=false;
 async function refreshPrices(){
-  if(pricing||(!col.size&&!wish.size))return;pricing=true;
+  if(pricing||(!col.size&&!wish.size))return;
+  /* Scryfall ne publie ses prix qu'une fois par jour : inutile de redemander avant 24 h */
+  const at=ls(PA_KEY)||0;let old=Infinity;for(const e of [...col.values(),...wish.values()])old=Math.min(old,Math.max(e.pt||0,at));
+  if(Date.now()-old<864e5){const t="Prix déjà à jour : Scryfall les publie une fois par jour.";$("#priceMsg").textContent=t;toast(t);return}
+  pricing=true;
   const btns=[$("#prices"),$("#pHead")],msg=$("#priceMsg"),groups=new Map();
   for(const e of [...col.values(),...wish.values()]){const k=e.set+"/"+e.cn;(groups.get(k)||groups.set(k,[]).get(k)).push(e.id)}
   const keys=[...groups.keys()],before=totalValue();let changed=0,lost=0,failed=null;
