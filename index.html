@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1f2433">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IKgEY751QB1NQNFJgpD9uxzTDGbAEE3i6PFeFqjtAMQ='; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.scryfall.io https://*.scryfall.com; font-src 'self'; connect-src 'self' https://api.scryfall.com https://evddslqrmixebuurmlni.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pYBmIXm05V4nn6qAs4DaIo6CU5qenIClP0rQdxzJr2A='; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.scryfall.io https://*.scryfall.com; font-src 'self'; connect-src 'self' https://api.scryfall.com https://evddslqrmixebuurmlni.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Mon Grimoire – collection de cartes</title>
 <link rel="manifest" href="manifest.json">
@@ -186,6 +186,12 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 @media(min-width:600px){#dlg,#edlg,#sdlg,#xdlg,#gdlg{align-items:center}#dForm,#eForm,#sForm,#xForm,#gForm{border-radius:16px}}
 #dForm label,#eForm label,#sForm label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--mu)}
 #dForm label.inl,#eForm label.inl{flex-direction:row;align-items:center;gap:8px;font-size:1rem;color:var(--tx)}
+#dPrice{margin-top:10px;font-size:.95rem;line-height:1.5}
+#dPrice div{color:var(--mu)}
+#dPrice div.on{color:var(--tx);font-weight:700}
+#dPrice small{display:block;color:var(--mu);font-size:.76rem;line-height:1.3;margin-top:2px}
+#dWish{width:100%}
+#dWish.on{border-color:var(--ac);color:var(--ac)}
 #dForm select,#dForm input,#eForm select,#eForm input,#sForm select{background:var(--bg)}
 #lOut,#xOut{width:100%;font:.85rem/1.4 ui-monospace,monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px 11px;margin:6px 0;resize:vertical}
 #dForm .acts button,#eForm .acts button,#sForm .acts button{flex:1}
@@ -492,7 +498,7 @@ input[type=file]{max-width:100%}
 <div id="toast" hidden role="status"><span></span><button hidden></button></div>
 <div id="dlg" hidden>
   <form id="dForm" role="dialog" aria-modal="true" aria-labelledby="dTitle">
-    <div class="dtop"><div id="dImg"></div><div><h2 id="dTitle"></h2><div class="mu" id="dInfo"></div></div></div>
+    <div class="dtop"><div id="dImg"></div><div><h2 id="dTitle"></h2><div class="mu" id="dInfo"></div><div id="dPrice" aria-live="polite"></div></div></div>
     <div class="row">
       <label class="g">Langue<select id="dLang"></select></label>
       <label class="g">État<select id="dCond"><option value="MT">Mint</option><option value="NM">Near Mint</option><option value="EX">Excellent</option><option value="GD">Good</option><option value="LP">Light Played</option><option value="PL">Played</option><option value="PO">Poor</option></select></label>
@@ -502,6 +508,7 @@ input[type=file]{max-width:100%}
       <label class="inl">Quantité <input type="number" id="dQty" min="1" max="999" value="1" inputmode="numeric" style="width:5.5em"></label>
     </div>
     <div id="dMsg" class="mu" aria-live="polite"></div>
+    <div class="row"><button type="button" id="dWish" aria-pressed="false"></button></div>
     <div class="row acts"><button type="button" id="dCancel">Annuler</button><button class="p" id="dOk">Ajouter</button></div>
   </form>
 </div>
@@ -1217,8 +1224,66 @@ function openDialog(c){
   $("#dInfo").textContent=`${c.set_name} · ${c.set.toUpperCase()} #${c.collector_number}`;
   const src=imgOf(c,"small");
   $("#dImg").replaceChildren(src.startsWith("https://")?pic(src,imgOf(c,"normal")||src,backOf(c,"normal")):el("div",{className:"ph"}));
-  $("#dOk").disabled=false;$("#dlg").hidden=false;$("#dCond").focus();
+  $("#dOk").disabled=false;paintDWish();showDPrice(c);
+  $("#dlg").hidden=false;$("#dCond").focus();
 }
+/* Prix dans la fenêtre d'ajout : Scryfall ne donne les prix que sur l'impression anglaise ; gardée en mémoire pour ne la demander qu'une fois */
+const EN_REF=new Map();
+function enRef(c){
+  if(c.lang==="en")return Promise.resolve(c);
+  const k=c.set+"/"+c.collector_number;
+  if(!EN_REF.has(k)){const p=api(cardUrl(c.set,c.collector_number)).then(r=>r||c);p.catch(()=>EN_REF.delete(k));EN_REF.set(k,p)}
+  return EN_REF.get(k);
+}
+const foilPrice=c=>{const p=c.prices||{};return num(p.eur_foil||p.eur_etched)};
+function paintDPrice(c,en){
+  const fin=c.finishes&&c.finishes.length?c.finishes:["nonfoil","foil"],foil=$("#dFoil").checked,box=$("#dPrice"),L=[];
+  const line=(t,v,on)=>el("div",{className:on?"on":"",textContent:`${t} : ${v==null?"prix inconnu":"≈ "+euro(v)}`});
+  if(fin.includes("nonfoil"))L.push(line("Normale",num(en.prices&&en.prices.eur),!foil));
+  if(fin.some(x=>x!=="nonfoil"))L.push(line("Foil",foilPrice(en),foil));
+  box.replaceChildren(...L,el("small",{textContent:"Prix estimé, toutes langues et tous états"}));
+}
+function showDPrice(c){
+  $("#dPrice").replaceChildren(el("div",{textContent:"Prix : recherche…"}));
+  enRef(c).then(en=>{if(dCard===c)paintDPrice(c,en)},()=>{if(dCard===c)$("#dPrice").replaceChildren(el("div",{textContent:"Prix indisponible pour l'instant"}))});
+}
+$("#dFoil").addEventListener("change",()=>{const c=dCard;if(c)enRef(c).then(en=>{if(dCard===c)paintDPrice(c,en)},()=>{})});
+/* Souhaits depuis la fenêtre d'ajout (même extension et même numéro, quelle que soit la langue) */
+const dWished=c=>[...wish.values()].find(e=>e.set===c.set&&e.cn===c.collector_number);
+function paintDWish(){
+  const b=$("#dWish"),on=!!(dCard&&dWished(dCard));
+  b.disabled=false;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);b.textContent=on?"♥ Dans mes souhaits (retirer)":"♡ Ajouter à la liste de souhaits";
+}
+const dQtyVal=()=>Math.min(999,Math.max(1,parseInt($("#dQty").value,10)||1));
+/* édition choisie dans la langue demandée ; null (avec message) si elle n'existe pas */
+async function dInLang(c,lang){
+  if(lang===c.lang)return c;
+  const r=await api(cardUrl(c.set,c.collector_number,lang));
+  if(!r&&dCard===c)$("#dMsg").textContent=`Cette édition n'existe pas en ${LANGS[lang]||lang.toUpperCase()} : choisis une autre langue.`;
+  return r;
+}
+$("#dWish").onclick=async()=>{
+  const c=dCard;if(!c)return;
+  const old=dWished(c),b=$("#dWish"),msg=$("#dMsg");
+  if(old){
+    await commitLocal([],[old.id]);refresh();if(dCard===c)paintDWish();
+    toast(`${old.printed} retirée des souhaits`,"Annuler",()=>commitLocal([{...old}],[]).then(()=>{refresh();if(dCard)paintDWish()}));return;
+  }
+  const want=dQtyVal(),lang=$("#dLang").value;
+  b.disabled=true;msg.textContent="Ajout aux souhaits…";
+  try{
+    const card=await dInLang(c,lang);
+    if(!card){b.disabled=false;return}
+    const en=await enRef(c).catch(()=>c);
+    const e={id:"w|"+card.id,w:1,set:card.set,setName:card.set_name,cn:card.collector_number,lang:card.lang,name:card.name,printed:printed(card),
+      colors:card.colors||face(card).colors||[],type:card.type_line||face(card).type_line||"",rarity:card.rarity,
+      img:imgOf(card,"small"),big:imgOf(card,"normal"),eur:num(en.prices&&en.prices.eur),eurFoil:foilPrice(en),
+      fin:card.finishes||null,want,added:Date.now(),pt:Date.now()};
+    await commitLocal([e],[]);refresh();
+    if(dCard===c)closeDialog();
+    toast(`${want>1?want+" × ":""}${e.printed} ajoutée${want>1?"s":""} aux souhaits`,"Annuler",()=>commitLocal([],[e.id]).then(refresh));
+  }catch(err){if(dCard===c){msg.textContent="Ajout impossible : "+err.message;b.disabled=false}}
+};
 function closeDialog(){$("#dlg").hidden=true;dCard=null;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 $("#dCancel").onclick=closeDialog;
 $("#dlg").addEventListener("click",ev=>{if(ev.target.id==="dlg")closeDialog()});
@@ -1227,16 +1292,13 @@ $("#dForm").onsubmit=async ev=>{
   ev.preventDefault();
   if(!dCard)return;
   const c=dCard,lang=$("#dLang").value,cond=$("#dCond").value,foil=$("#dFoil").checked;
-  const qty=Math.min(999,Math.max(1,parseInt($("#dQty").value,10)||1)),ok=$("#dOk"),msg=$("#dMsg");
+  const qty=dQtyVal(),ok=$("#dOk"),msg=$("#dMsg");
   ok.disabled=true;msg.textContent="Ajout en cours…";
   try{
-    let card=c;
-    if(lang!==c.lang){
-      card=await api(cardUrl(c.set,c.collector_number,lang));
-      if(!card){msg.textContent=`Cette édition n'existe pas en ${LANGS[lang]||lang.toUpperCase()} : choisis une autre langue.`;ok.disabled=false;return}
-    }
+    const card=await dInLang(c,lang);
+    if(!card){ok.disabled=false;return}
     lastCond=cond;
-    const e=await addCard(card,qty,foil,cond);
+    const e=await addCard(card,qty,foil,cond,await enRef(c).catch(()=>null));
     closeDialog();
     toast(`${qty} × ${e.printed} ajoutée(s)`,"Annuler",()=>remove(e.id,qty));
   }catch(err){msg.textContent="Ajout impossible : "+err.message;ok.disabled=false}
