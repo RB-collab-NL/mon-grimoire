@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1f2433">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2lvAdRRaa2xEkSt4N8JsUaC8yUBPyY/jvlUmCV3AxhU='; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.scryfall.io https://*.scryfall.com; font-src 'self'; connect-src 'self' https://api.scryfall.com https://evddslqrmixebuurmlni.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bF1VwF7jYlGR5lDNucQ8OvqeYSboH+tKQ7cFqeiahCE='; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.scryfall.io https://*.scryfall.com; font-src 'self'; connect-src 'self' https://api.scryfall.com https://evddslqrmixebuurmlni.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Mon Grimoire – collection de cartes</title>
 <link rel="manifest" href="manifest.json">
@@ -294,7 +294,7 @@ input[type=file]{max-width:100%}
     <div class="stat big"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="13" height="17" rx="2"/><path d="M3.5 7v12.5A1.5 1.5 0 0 0 5 21h10"/></svg><b id="hCards">0</b><span>Cartes</span></div>
     <div class="stat big"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 4.8-9 4.8-9-4.8z"/><path d="m3 12.2 9 4.8 9-4.8"/><path d="m3 16.4 9 4.8 9-4.8"/></svg><b id="hSets">0</b><span>Extensions possédées</span></div>
     <button type="button" class="stat sync" id="syncState" data-k="off" title="Touche pour synchroniser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12A8.5 8.5 0 0 1 6 18l-2-2"/><path d="M3.5 12A8.5 8.5 0 0 1 18 6l2 2"/><path d="M20 3.5V8h-4.5"/><path d="M4 20.5V16h4.5"/></svg><b>Synchronisation</b><small id="syncWhen"></small><small id="syncSt"></small></button>
-    <div class="stat big"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6.8A6.5 6.5 0 1 0 17 17.2"/><path d="M5 10.5h9M5 13.5h9"/></svg><b id="hCost">0 €</b><span>Coût estimé</span><div class="mu" id="pAge" hidden><span id="pNote">ⓘ Sans tenir compte de l'état ni de la langue</span><span id="pAgeTxt"></span> <button type="button" class="lnk" id="pHead">↻ Actualiser</button></div></div>
+    <div class="stat big"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6.8A6.5 6.5 0 1 0 17 17.2"/><path d="M5 10.5h9M5 13.5h9"/></svg><b id="hCost">0 €</b><span>Coût estimé</span><div class="mu" id="pAge" hidden><span id="pNote">ⓘ Prix moyen indicatif, hors état et langue</span><span id="pAgeTxt"></span> <button type="button" class="lnk" id="pHead">↻ Actualiser</button></div></div>
   </div>
   <div class="hnotes">
     <div class="mu" id="bkNudge" hidden><button type="button" class="lnk" id="bkGo"></button></div>
@@ -485,7 +485,7 @@ input[type=file]{max-width:100%}
     <h2>Prix</h2>
     <p class="mu">Estimations en euros fournies par Scryfall, basées sur la version anglaise de la même édition. L'état de la carte n'est pas pris en compte.</p>
     <button id="prices">Actualiser les prix</button> <span id="priceMsg" class="mu"></span>
-    <p class="mu">ⓘ Prix indicatifs, sans tenir compte de l'état ni de la langue des cartes.</p>
+    <p class="mu">ⓘ Prix moyen indicatif, hors état et langue</p>
   </div>
   <p class="mu legal">Données et images : Scryfall. Mon Grimoire est un contenu de fan non officiel, ni approuvé ni soutenu par Wizards of the Coast. <a href="mentions.html" target="_blank" rel="noopener">Mentions légales et confidentialité</a></p>
 </section>
@@ -939,7 +939,7 @@ function insTop(){
     el("div",{className:"th"},picture(e.img,e.big||e.img)),
     el("div",{className:"t"},el("b",{textContent:e.printed||e.name}),el("div",{className:"mu",textContent:`${e.set.toUpperCase()} #${e.cn} · ${e.lang.toUpperCase()} · ${e.cond}${e.foil?" · Foil":""}`})),
     el("div",{className:"pr"},euro(price(e)),e.qty>1?el("small",{textContent:`× ${e.qty} = ${euro(price(e)*e.qty)}`}):""))));
-  wrap.append(el("div",{className:"mu cap",textContent:"Classées par prix indicatif d'une carte, sans tenir compte de son état ni de sa langue. Touche une image pour l'agrandir."}));
+  wrap.append(el("div",{className:"mu cap",textContent:"ⓘ Prix moyen indicatif, hors état et langue. Touche une image pour l'agrandir."}));
   return wrap;
 }
 /* 3. Progression par extension : cartes différentes possédées / cartes de l'extension */
@@ -1243,7 +1243,7 @@ function paintDPrice(c,en){
   const line=(t,v,on)=>el("div",{className:on?"on":"",textContent:`${t} : ${v==null?"prix inconnu":"≈ "+euro(v)}`});
   if(fin.includes("nonfoil"))L.push(line("Normale",num(en.prices&&en.prices.eur),!foil));
   if(fin.some(x=>x!=="nonfoil"))L.push(line("Foil",foilPrice(en),foil));
-  box.replaceChildren(...L,el("small",{textContent:"ⓘ Prix indicatif : il ne tient compte ni de l'état ni de la langue. Une carte abîmée vaut souvent moins."}));
+  box.replaceChildren(...L,el("small",{textContent:"ⓘ Prix moyen indicatif, hors état et langue"}));
 }
 function showDPrice(c){
   $("#dPrice").replaceChildren(el("div",{textContent:"Prix : recherche…"}));
@@ -1694,7 +1694,7 @@ function renderWish(){
   $("#wCnt").textContent=wish.size||"";
   if(!wishOpen)return;
   let n=0,cost=0;for(const e of wish.values()){n+=e.want;cost+=wp(e)*e.want}
-  $("#wSum").replaceChildren(wish.size?el("span",{},el("b",{textContent:`${n} carte(s) souhaitée(s)`}),` · ≈ `,el("b",{textContent:euro(cost)}),` pour toutes les avoir`,el("small",{className:"mu",style:"display:block;margin-top:4px",textContent:"ⓘ Prix indicatif, sans tenir compte de l'état ni de la langue."})):"Ta liste de souhaits est vide. Dans l'onglet Extension, touche ♡ sur une carte, ou ajoute toutes les cartes manquantes d'un coup.");
+  $("#wSum").replaceChildren(wish.size?el("span",{},el("b",{textContent:`${n} carte(s) souhaitée(s)`}),` · ≈ `,el("b",{textContent:euro(cost)}),` pour toutes les avoir`,el("small",{className:"mu",style:"display:block;margin-top:4px",textContent:"ⓘ Prix moyen indicatif, hors état et langue"})):"Ta liste de souhaits est vide. Dans l'onglet Extension, touche ♡ sur une carte, ou ajoute toutes les cartes manquantes d'un coup.");
   $("#wClear").hidden=!wish.size;$("#wExport").disabled=!wish.size;$("#wSelMode").disabled=!wish.size&&!wSelMode;
   wselSum();
   const a=wishFiltered();
