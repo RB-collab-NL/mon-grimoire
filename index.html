@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1f2433">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tr4yT+gLGzH0mpX0XqGxllLhoDOEthXsBpxW4SJFrfo='; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.scryfall.io https://*.scryfall.com; font-src 'self'; connect-src 'self' https://api.scryfall.com https://evddslqrmixebuurmlni.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UBom6CNp6joXuliyFEv4A/uYmecN7qyQQPtH6s5XikA='; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.scryfall.io https://*.scryfall.com; font-src 'self'; connect-src 'self' https://api.scryfall.com https://evddslqrmixebuurmlni.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Mon Grimoire – collection de cartes</title>
 <link rel="manifest" href="manifest.json">
@@ -184,11 +184,27 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 #dlg,#edlg,#sdlg,#xdlg,#gdlg,#pdlg,#fdlg{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:8}
 #dForm,#eForm,#sForm,#xForm,#gForm,#pForm,#fForm{background:var(--card);border:1px solid var(--bd);border-radius:16px 16px 0 0;padding:16px;width:100%;max-width:520px;max-height:92vh;overflow:auto}
 @media(min-width:600px){#dlg,#edlg,#sdlg,#xdlg,#gdlg,#pdlg,#fdlg{align-items:center}#dForm,#eForm,#sForm,#xForm,#gForm,#pForm,#fForm{border-radius:16px}}
+/* Couleurs des emplacements : teinte claire, puis teinte du thème sombre */
+.pc-violet{--x:#7a3fe0}.pc-bleu{--x:#1a5fe0}.pc-turquoise{--x:#00b0b5}.pc-vert{--x:#22a33a}.pc-jaune{--x:#f7c600}.pc-orange{--x:#ff7a00}.pc-rouge{--x:#dc1a1a}.pc-rose{--x:#f2489f}.pc-marron{--x:#85491f}.pc-gris{--x:#7f858f}
+@media(prefers-color-scheme:dark){.pc-violet{--x:#9c8cff}.pc-bleu{--x:#2f7dff}.pc-turquoise{--x:#35c2c4}.pc-vert{--x:#5ecb6b}.pc-jaune{--x:#f0cb3c}.pc-orange{--x:#ff9a45}.pc-rouge{--x:#ff3b3b}.pc-rose{--x:#ff86c0}.pc-marron{--x:#a87044}.pc-gris{--x:#a7aebb}}
+.dot{display:inline-block;flex:none;box-sizing:border-box;width:11px;height:11px;margin-right:6px;border-radius:50%;background:var(--x);border:1px solid color-mix(in srgb,var(--x) 65%,#000)}
+@media(prefers-color-scheme:dark){.dot{border-color:var(--x)}}
+.dot.big{width:15px;height:15px;margin-right:8px;vertical-align:-2px}
+#fLocRow .dot{width:20px;height:20px;margin:0 2px 0 4px}
+.pick{border:0;margin:0 0 8px;padding:0;min-width:0;flex:1 1 100%}
+.pick legend{padding:8px 0 0;margin:0 0 2px;font-size:.85rem;color:var(--mu)}
+.pick>div{display:grid;grid-template-columns:repeat(5,44px);gap:4px;margin-left:-6px}
+@media(min-width:600px){.pick>div{grid-template-columns:repeat(10,44px)}}
+.pick .sw{position:relative;display:block;width:44px;height:44px}
+.pick .sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.pick .sw .dot{position:absolute;inset:8px;width:28px;height:28px;margin:0;pointer-events:none}
+.pick .sw input:checked+.dot{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--tx)}
+.pick .sw input:focus-visible+.dot{outline:2px solid var(--ac);outline-offset:6px}
 /* Emplacements */
 #list .item.placed{flex-wrap:wrap}
 .locs{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;padding-top:8px;border-top:1px solid var(--bd);font-size:.82rem;line-height:1.3;overflow-wrap:anywhere}
 .locs span{padding:3px 0;color:var(--mu)}
-.locs .tag{padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--ac) 20%,var(--card));color:var(--tx)}
+.locs .tag{padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--x,var(--ac)) 20%,var(--card));color:var(--tx)}
 .item .lnks{display:flex;flex-wrap:wrap;gap:0 6px}
 .item .lnks .lnk{white-space:nowrap}
 @media(max-width:360px){#list .item{gap:8px}#list .item img,#list .item .ph{width:70px}.item .lnks .lnk{padding:4px 7px}}
@@ -212,7 +228,8 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 .phead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px}
 .phead span{font-weight:700;margin-left:auto}
 .pcard .row.p3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:6px}
-.pcard .row.p3 button{padding-left:4px;padding-right:4px;font-size:.88rem}
+.pcard .row.p3 button{padding-left:4px;padding-right:4px;font-size:.88rem;white-space:nowrap}
+@media(max-width:360px){.pcard .row.p3{grid-template-columns:1fr 1fr}.pcard .row.p3 .see{grid-column:1/-1}}
 .pcard .row .see{border-color:var(--ac);color:var(--ac)}
 .pcard .row{margin:10px 0 0}
 .pcard .row button{min-height:44px}
@@ -435,6 +452,7 @@ input[type=file]{max-width:100%}
     <h2>Mes emplacements</h2>
     <form class="pcard" id="pNew"><label for="pName"><b>Nouvel emplacement</b></label>
       <div class="row"><input id="pName" class="g" maxlength="40" placeholder="Ex. : Classeur rouge" autocomplete="off"><button class="p">Créer</button></div>
+      <div id="pNewCol"></div>
       <div class="mu" id="pNewMsg" aria-live="polite"></div></form>
     <div id="pList"></div>
     <p class="mu">Supprimer un emplacement ne supprime aucune carte. Elles repassent en « Non rangé ».</p>
@@ -451,7 +469,7 @@ input[type=file]{max-width:100%}
       <select id="fSet" class="g"></select>
       <select id="sort" class="g"><option value="name">Tri : nom</option><option value="price">Tri : prix</option><option value="set">Tri : extension</option><option value="new">Tri : ajout récent</option></select>
     </div>
-    <div class="row" id="fLocRow" hidden><select id="fLoc" class="g" aria-label="Emplacement"></select></div>
+    <div class="row" id="fLocRow" hidden><i class="dot" id="fDot" hidden></i><select id="fLoc" class="g" aria-label="Emplacement"></select></div>
     <div class="row"><button type="button" id="selMode" class="g" aria-pressed="false">☑ Sélectionner plusieurs cartes</button><button type="button" id="pOpen" class="g">📍 Mes emplacements</button></div>
     <label class="mu" id="fAllLbl"><input type="checkbox" id="fAll" disabled> Voir toute l'extension : cartes manquantes grisées <span id="fAllHint">(choisis d'abord une extension)</span></label>
   </div>
@@ -581,6 +599,7 @@ input[type=file]{max-width:100%}
     <div id="pRows"></div>
     <div class="prow free"><span>Non rangé<small>Calculé automatiquement</small></span><b id="pFree"></b></div>
     <div class="row"><input id="pAdd" class="g" maxlength="40" placeholder="Nouvel emplacement" aria-label="Nom du nouvel emplacement" autocomplete="off"><button type="button" id="pAddB">+ Créer</button></div>
+    <div id="pAddCol" hidden></div>
     <div id="pMsg" class="mu" aria-live="polite"></div>
     <div class="row acts"><button type="button" id="pCancel">Annuler</button><button class="p" id="pOk">Enregistrer</button></div>
   </form>
@@ -628,7 +647,7 @@ input[type=file]{max-width:100%}
     <div class="row">
       <label class="g">Emplacement<select id="sPlace"></select></label>
     </div>
-    <div class="row" id="sNameR" hidden><input id="sName" class="g" maxlength="40" placeholder="Nom du nouvel emplacement" aria-label="Nom du nouvel emplacement" autocomplete="off"></div>
+    <div class="row" id="sNameR" hidden><input id="sName" class="g" maxlength="40" placeholder="Nom du nouvel emplacement" aria-label="Nom du nouvel emplacement" autocomplete="off"><div id="sCol"></div></div>
     <div class="row" id="sMoveR" hidden>
       <label class="g" id="sFromL" hidden>Prendre depuis<select id="sFrom"></select></label>
       <label class="g" id="sHowL">Exemplaires à ranger<select id="sHow"><option value="all">Tous les non rangés</option><option value="1">1 seul de chaque carte</option><option value="n">Un nombre précis…</option></select></label>
@@ -889,7 +908,11 @@ function fillLoc(){
   s.replaceChildren(new Option("Tous les emplacements",""),...placeList().map(p=>new Option(p.name,p.id)),new Option("Non rangé","-"));
   s.value=cur==="-"||places.has(cur)?cur:"";
   if(!places.size)s.value="";
-  $("#fLocRow").hidden=!places.size;s.classList.toggle("on",!!s.value);
+  $("#fLocRow").hidden=!places.size;paintLoc();
+}
+function paintLoc(){
+  const l=$("#fLoc").value,d=$("#fDot");
+  $("#fLoc").classList.toggle("on",!!l);d.hidden=!places.has(l);d.className="dot "+pcls(l);
 }
 function filtered(){
   const f=flt(),s=$("#fSet").value,o=$("#sort").value,l=$("#fLoc").value;
@@ -1091,7 +1114,7 @@ function itemEl(e){
       el("b",{textContent:e.qty}),
       el("button",{textContent:"+",ariaLabel:"Ajouter",onclick:()=>changeQty(e,1)})));
   const L=e.loc?locOf(e):[];
-  if(L.length){const f=freeOf(e);row.classList.add("placed");row.append(el("div",{className:"locs"},...L.map(([id,n])=>el("span",{className:"tag"},places.get(id).name+" ",el("b",{textContent:"× "+n}))),f?el("span",{},"Non rangé ",el("b",{textContent:"× "+f})):""))}
+  if(L.length){const f=freeOf(e);row.classList.add("placed");row.append(el("div",{className:"locs"},...L.map(([id,n])=>el("span",{className:"tag "+pcls(id)},dot(id),places.get(id).name+" ",el("b",{textContent:"× "+n}))),f?el("span",{},"Non rangé ",el("b",{textContent:"× "+f})):""))}
   /* en mode sélection, toucher la ligne (image, boutons…) coche / décoche au lieu d'agir */
   row.addEventListener("click",ev=>{
     if(!selMode)return;
@@ -1168,7 +1191,7 @@ function renderList(){
   fillSubs($("#fSub"),$("#fType").value,subLines());
   renderProg();
   const code=$("#fSet").value,loc=$("#fLoc").value,full=!!(code&&!loc&&$("#fAll").checked);
-  $("#fLoc").classList.toggle("on",!!loc);
+  paintLoc();
   $("#fAll").disabled=!code||!!loc;$("#fAllHint").hidden=!!code&&!loc;$("#fAllHint").textContent=loc?"(remets « Tous les emplacements »)":"(choisis d'abord une extension)";$("#sort").disabled=full;
   if(!full){
     const all=filtered();
@@ -1234,7 +1257,7 @@ $("#selEdit").onclick=()=>{
   const ids=[...SEL].filter(id=>col.has(id));if(!ids.length)return;
   $("#sInfo").textContent=`${ids.length} ligne(s), ${ids.reduce((a,id)=>a+col.get(id).qty,0)} carte(s). Ce que tu laisses sur « Ne pas changer » reste tel quel.`;
   $("#sPlace").replaceChildren(new Option("Ne pas changer",""),...placeList().map(p=>new Option(p.name,p.id)),new Option("+ Nouvel emplacement…","+"),...(ids.some(id=>locOf(col.get(id)).length)?[new Option("Non rangé (retirer d'un emplacement)","-")]:[]));
-  $("#sHow").value="all";$("#sName").value="";$("#sNum").value=2;sWant=lotSource();paintLot();
+  $("#sHow").value="all";$("#sName").value="";colorPick($("#sCol"));$("#sNum").value=2;sWant=lotSource();paintLot();
   $("#sCond").value="";$("#sFoil").value="";$("#sMsg").textContent="";$("#sOk").disabled=false;$("#sdlg").hidden=false;$("#sCond").focus();
 };
 /* rangement en lot : on prend des exemplaires (non rangés, d'un emplacement ou de partout : "", id, "*") pour les mettre dans un emplacement ou en « Non rangé » ("-"), jusqu'à la limite choisie par carte */
@@ -1299,7 +1322,7 @@ $("#sForm").onsubmit=async ev=>{
   $("#sOk").disabled=true;
   const snap=new Map(),keepSnap=m=>{for(const [k,v] of m)if(!snap.has(k))snap.set(k,v)},plan=new Map();let skipped=0,done=0,moved=0;
   try{
-    if(pl==="+")pl=(await makePlace(cleanName($("#sName").value))).id;
+    if(pl==="+")pl=(await makePlace(cleanName($("#sName").value),pickVal($("#sCol")))).id;
     if(pl)for(const id of SEL){const e=col.get(id),k=e?shiftLoc(e,from,pl,lim).k:0;if(k>0)plan.set(id,k)}
     for(const id of [...SEL]){
       const e=col.get(id);if(!e)continue;
@@ -2130,6 +2153,22 @@ $("#eForm").onsubmit=async ev=>{
   }catch(err){msg.textContent="Modification impossible : "+err.message;$("#eOk").disabled=false}
 };
 
+/* couleur d'un emplacement : un mot de la palette dans p.c (absent ou inconnu = violet), jamais une valeur libre */
+const PCOL={violet:"Violet",bleu:"Bleu",turquoise:"Turquoise",vert:"Vert",jaune:"Jaune",orange:"Orange",rouge:"Rouge",rose:"Rose",marron:"Marron",gris:"Gris"};
+const colOf=p=>p&&typeof p.c==="string"&&Object.hasOwn(PCOL,p.c)?p.c:"violet";
+const pcls=id=>"pc-"+colOf(places.get(id));
+const dot=(id,big)=>el("i",{className:"dot "+(big?"big ":"")+pcls(id)});
+/* choix de couleur : des boutons radio natifs (clavier et lecteur d'écran), le nom de la couleur choisie est écrit au-dessus */
+let pickNo=0;
+function colorPick(box,cur="violet"){
+  const g="pc"+(++pickNo),lg=el("legend",{}),say=()=>{lg.textContent="Couleur : "+PCOL[pickVal(box)]};
+  const f=el("fieldset",{className:"pick"},lg,el("div",{},...Object.keys(PCOL).map(k=>{
+    const i=el("input",{type:"radio",name:g,value:k,checked:k===cur,ariaLabel:PCOL[k],title:PCOL[k],onchange:say});
+    return el("label",{className:"sw pc-"+k},i,el("i",{className:"dot"}));
+  })));
+  box.replaceChildren(f);say();return box;
+}
+const pickVal=box=>{const i=box.querySelector("input:checked");return i?i.value:"violet"};
 /* Emplacements : créer, renommer, supprimer, répartir les exemplaires d'une carte */
 const placeList=()=>[...places.values()].sort((a,b)=>a.name.localeCompare(b.name,"fr",{numeric:true}));
 const cleanName=v=>v.replace(/\s+/g," ").trim().slice(0,40);
@@ -2140,7 +2179,8 @@ function nameErr(name,selfId){
   return "";
 }
 const newPid=()=>"t|"+Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(16).padStart(2,"0")).join("");
-async function makePlace(name){const p={id:newPid(),p:1,name,added:Date.now()};await commitLocal([p],[]);return p}
+const withCol=(p,c)=>{const o={...p};if(c&&c!=="violet")o.c=c;else delete o.c;return o};
+async function makePlace(name,c){const p=withCol({id:newPid(),p:1,name,added:Date.now()},c);await commitLocal([p],[]);return p}
 /* fenêtre « Ranger » */
 let pEntry=null,pN=null,pRowsUpd=[],pFocus=null;
 const pLeft=()=>{let n=pEntry.qty;for(const v of pN.values())n-=v;return n};
@@ -2152,7 +2192,7 @@ function buildPlaceRows(){
     const m=el("button",{type:"button",textContent:"−",ariaLabel:`Un de moins dans ${p.name}`,onclick:()=>step(-1)}),b=el("b",{}),
       a=el("button",{type:"button",textContent:"+",ariaLabel:`Un de plus dans ${p.name}`,onclick:()=>step(1)});
     pRowsUpd.push(()=>{const n=pN.get(p.id)||0;b.textContent=n;m.disabled=!n;a.disabled=!pLeft()});
-    return el("div",{className:"prow"},el("span",{textContent:p.name}),m,b,a);
+    return el("div",{className:"prow"},el("span",{},dot(p.id,1),p.name),m,b,a);
   }));
   paintPlace();
 }
@@ -2162,7 +2202,7 @@ function openPlace(e){
   $("#pTitle").textContent=e.printed;
   $("#pInfo").textContent=`${e.set.toUpperCase()} #${e.cn} · ${e.lang.toUpperCase()} · ${e.cond}${e.foil?" · Foil":""} · ${e.qty} exemplaire(s)`;
   $("#pImg").replaceChildren(String(e.img).startsWith("https://")?el("img",{src:e.img,alt:""}):el("div",{className:"ph"}));
-  $("#pAdd").value="";$("#pMsg").textContent=places.size?"":"Crée ton premier emplacement : un classeur, un deck, une boîte…";$("#pOk").disabled=false;
+  $("#pAdd").value="";colorPick($("#pAddCol"));$("#pAddCol").hidden=true;$("#pMsg").textContent=places.size?"":"Crée ton premier emplacement : un classeur, un deck, une boîte…";$("#pOk").disabled=false;
   buildPlaceRows();$("#pdlg").hidden=false;$("#pForm").scrollTop=0;
 }
 function closePlace(){$("#pdlg").hidden=true;pEntry=null;if(pFocus&&pFocus.isConnected)pFocus.focus()}
@@ -2171,11 +2211,12 @@ async function addPlaceHere(){
   const name=cleanName($("#pAdd").value),err=nameErr(name);
   if(err){$("#pMsg").textContent=err;return false}
   $("#pAdd").value="";
-  const p=await makePlace(name);if(!pEntry)return false;
+  const p=await makePlace(name,pickVal($("#pAddCol")));colorPick($("#pAddCol"));$("#pAddCol").hidden=true;if(!pEntry)return false;
   if(pLeft()>0)pN.set(p.id,1);
   $("#pMsg").textContent=`« ${name} » créé.`;buildPlaceRows();fillLoc();return true;
 }
 $("#pAddB").onclick=addPlaceHere;
+$("#pAdd").addEventListener("input",()=>{const b=$("#pAddCol"),was=b.hidden;b.hidden=!$("#pAdd").value.trim();if(was&&!b.hidden)$("#pForm").scrollTop=1e4});
 $("#pAdd").addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();addPlaceHere()}});
 $("#pForm").onsubmit=async ev=>{
   ev.preventDefault();if(!pEntry)return;
@@ -2194,7 +2235,7 @@ $("#pdlg").addEventListener("click",ev=>{if(ev.target.id==="pdlg")closePlace()})
 /* « − » quand tout est rangé à plusieurs endroits : demander d'où vient l'exemplaire */
 function askFrom(e,L){
   $("#fInfo").textContent=`${e.printed} : tous les exemplaires sont rangés.`;
-  $("#fList").replaceChildren(...L.map(([id,n])=>el("button",{type:"button",onclick:()=>{closeFrom();changeQty(e,-1,id)}},el("span",{textContent:places.get(id).name}),el("b",{textContent:"× "+n}))));
+  $("#fList").replaceChildren(...L.map(([id,n])=>el("button",{type:"button",onclick:()=>{closeFrom();changeQty(e,-1,id)}},el("span",{},dot(id,1),places.get(id).name),el("b",{textContent:"× "+n}))));
   $("#fdlg").hidden=false;$("#fList button").focus();
 }
 function closeFrom(){$("#fdlg").hidden=true}
@@ -2208,18 +2249,18 @@ function renderPlaces(){
   if(pRen&&$("#pList input"))return; /* renommage en cours : ne pas effacer la saisie */
   const cnt=new Map(),val=new Map();let free=0,freeVal=0;
   for(const e of col.values()){const u=price(e)||0;let f=e.qty;if(e.loc)for(const [id,n] of locOf(e)){cnt.set(id,(cnt.get(id)||0)+n);val.set(id,(val.get(id)||0)+n*u);f-=n}free+=f;freeVal+=f*u}
-  const head=(name,v)=>el("div",{className:"phead"},el("b",{textContent:name}),el("span",{textContent:"≈ "+euro(v)}));
+  const head=(name,v,id)=>el("div",{className:"phead"},el("b",{},id?dot(id,1):"",name),el("span",{textContent:"≈ "+euro(v)}));
   const see=(label,id,n)=>el("button",{type:"button",className:"g see",textContent:label,disabled:!n,onclick:()=>seePlace(id)});
   const txt=n=>`${n.toLocaleString("fr-FR")} carte${n>1?"s":""}`;
   $("#pList").replaceChildren(...placeList().map(p=>{
     if(pRen===p.id){
-      const i=el("input",{className:"g",value:p.name,maxLength:40,ariaLabel:"Nouveau nom"}),m=el("div",{className:"mu"}),end=()=>{pRen=null;$("#pList").replaceChildren();refresh()};
+      const i=el("input",{className:"g",value:p.name,maxLength:40,ariaLabel:"Nouveau nom"}),m=el("div",{className:"mu"}),k=colorPick(el("div",{}),colOf(p)),end=()=>{pRen=null;$("#pList").replaceChildren();refresh()};
       const f=el("form",{className:"pcard",onsubmit:async ev=>{
         ev.preventDefault();const name=cleanName(i.value),err=nameErr(name,p.id),cur=places.get(p.id);
         if(err){m.textContent=err;return}
-        if(cur&&name!==cur.name)await commitLocal([{...cur,name}],[]);
+        const c=pickVal(k);if(cur&&(name!==cur.name||c!==colOf(cur)))await commitLocal([withCol({...cur,name},c)],[]);
         end();
-      }},el("div",{className:"row"},i),m,el("div",{className:"row"},el("button",{type:"button",className:"g",textContent:"Annuler",onclick:end}),el("button",{className:"p g",textContent:"Enregistrer"})));
+      }},el("div",{className:"row"},i),k,m,el("div",{className:"row"},el("button",{type:"button",className:"g",textContent:"Annuler",onclick:end}),el("button",{className:"p g",textContent:"Enregistrer"})));
       setTimeout(()=>{i.focus();i.select()},0);return f;
     }
     const n=cnt.get(p.id)||0,d=el("button",{type:"button",className:"g",textContent:"Supprimer",onclick:async()=>{
@@ -2228,8 +2269,8 @@ function renderPlaces(){
       await commitLocal([],[p.id]);refresh();
       toast(`« ${old.name} » supprimé${n?` · ${txt(n)} en « Non rangé »`:""}`,"Annuler",()=>commitLocal([{...old}],[]).then(refresh),20000);
     }});
-    return el("div",{className:"pcard"},head(p.name,val.get(p.id)||0),el("div",{className:"mu",textContent:txt(n)}),
-      el("div",{className:"row p3"},see("Voir les cartes",p.id,n),el("button",{type:"button",className:"g",textContent:"Renommer",onclick:()=>{pRen=p.id;$("#pList").replaceChildren();renderPlaces()}}),d));
+    return el("div",{className:"pcard"},head(p.name,val.get(p.id)||0,p.id),el("div",{className:"mu",textContent:txt(n)}),
+      el("div",{className:"row p3"},see("Voir les cartes",p.id,n),el("button",{type:"button",className:"g",textContent:"Modifier",onclick:()=>{pRen=p.id;$("#pList").replaceChildren();renderPlaces()}}),d));
   }),el("div",{className:"pcard free"},head("Non rangé",freeVal),el("div",{className:"mu",textContent:txt(free)}),el("div",{className:"row"},see("Voir les cartes à ranger","-",free))));
 }
 /* « Voir les cartes » : la collection filtrée sur cet emplacement, les autres filtres remis à zéro pour ne rien masquer */
@@ -2241,9 +2282,9 @@ function seePlace(id){
 $("#pNew").onsubmit=async ev=>{
   ev.preventDefault();const name=cleanName($("#pName").value),err=nameErr(name);
   $("#pNewMsg").textContent=err;if(err)return;
-  $("#pName").value="";await makePlace(name);refresh();$("#pNewMsg").textContent=`« ${name} » créé.`;
+  $("#pName").value="";await makePlace(name,pickVal($("#pNewCol")));colorPick($("#pNewCol"));refresh();$("#pNewMsg").textContent=`« ${name} » créé.`;
 };
-$("#pOpen").onclick=()=>{setView(false);placeOpen=true;pRen=null;$("#pList").replaceChildren();$("#pNewMsg").textContent="";$("#colMain").hidden=true;$("#placeView").hidden=false;renderPlaces();window.scrollTo(0,0)};
+$("#pOpen").onclick=()=>{setView(false);placeOpen=true;pRen=null;$("#pList").replaceChildren();$("#pNewMsg").textContent="";colorPick($("#pNewCol"));$("#colMain").hidden=true;$("#placeView").hidden=false;renderPlaces();window.scrollTo(0,0)};
 $("#pBack").onclick=()=>{setView(false);window.scrollTo(0,0)};
 
 /* Export / import */
