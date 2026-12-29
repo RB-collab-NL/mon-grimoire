@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1f2433">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OHRsKDW2DDBuzQ6TMkKhbydaAxLdD2uSkGf7WXJPrm0='; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.scryfall.io https://*.scryfall.com; font-src 'self'; connect-src 'self' https://api.scryfall.com https://evddslqrmixebuurmlni.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5jYftSyq0JRbLZxanjumCYnq2bdY9rVdoL1DnIUDt/g='; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.scryfall.io https://*.scryfall.com; font-src 'self'; connect-src 'self' https://api.scryfall.com https://evddslqrmixebuurmlni.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Mon Grimoire – collection de cartes</title>
 <link rel="manifest" href="manifest.json">
@@ -219,7 +219,8 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 #dPrice small{display:block;color:var(--mu);font-size:.76rem;line-height:1.3;margin-top:2px}
 #dWish{width:100%}
 #dWish.on{border-color:var(--ac);color:var(--ac)}
-#dForm select,#dForm input,#eForm select,#eForm input,#sForm select{background:var(--bg)}
+#sPrev{border:1px solid var(--bd);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+#dForm select,#dForm input,#eForm select,#eForm input,#sForm select,#sForm input{background:var(--bg)}
 #lOut,#xOut{width:100%;font:.85rem/1.4 ui-monospace,monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px 11px;margin:6px 0;resize:vertical}
 #dForm .acts button,#eForm .acts button,#sForm .acts button{flex:1}
 #selBar,#wSelBar{position:sticky;bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 8px);z-index:3;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-top:8px;box-shadow:0 2px 10px #0003}
@@ -453,7 +454,7 @@ input[type=file]{max-width:100%}
     <span id="selSum"></span>
     <div class="row">
       <button type="button" id="selAll">Tout (filtre)</button><button type="button" id="selNone">Aucune</button>
-      <button type="button" class="p" id="selEdit">Modifier…</button><button type="button" id="selDel">Supprimer</button><button type="button" id="selDone">Terminer</button>
+      <button type="button" class="p" id="selEdit">Modifier / ranger…</button><button type="button" id="selDel">Supprimer</button><button type="button" id="selDone">Terminer</button>
     </div>
   </div>
   </div>
@@ -609,13 +610,20 @@ input[type=file]{max-width:100%}
   </div>
 </div>
 <div id="sdlg" hidden>
-  <form id="sForm" role="dialog" aria-modal="true" aria-labelledby="sTitle">
-    <h2 id="sTitle">Modifier la sélection</h2>
+  <form id="sForm" novalidate role="dialog" aria-modal="true" aria-labelledby="sTitle">
+    <h2 id="sTitle">Modifier ou ranger la sélection</h2>
     <div class="mu" id="sInfo"></div>
     <div class="row">
       <label class="g">État<select id="sCond"><option value="">Ne pas changer</option><option value="MT">Mint</option><option value="NM">Near Mint</option><option value="EX">Excellent</option><option value="GD">Good</option><option value="LP">Light Played</option><option value="PL">Played</option><option value="PO">Poor</option></select></label>
       <label class="g">Foil<select id="sFoil"><option value="">Ne pas changer</option><option value="1">Foil</option><option value="0">Non foil</option></select></label>
     </div>
+    <div class="row">
+      <label class="g">Emplacement<select id="sPlace"></select></label>
+      <label class="g" id="sHowL" hidden>Exemplaires à ranger<select id="sHow"><option value="all">Tous les non rangés</option><option value="1">1 seul de chaque carte</option><option value="n">Un nombre précis…</option></select></label>
+    </div>
+    <div class="row" id="sNameR" hidden><input id="sName" class="g" maxlength="40" placeholder="Nom du nouvel emplacement" aria-label="Nom du nouvel emplacement" autocomplete="off"></div>
+    <div class="row" id="sNumR" hidden><label class="g">Nombre par carte<input type="number" id="sNum" min="1" max="999" value="2" inputmode="numeric"></label></div>
+    <div id="sPrev" class="mu" aria-live="polite" hidden></div>
     <div id="sMsg" class="mu" aria-live="polite"></div>
     <div class="row acts"><button type="button" id="sCancel">Annuler</button><button class="p" id="sOk">Appliquer</button></div>
   </form>
@@ -1204,30 +1212,61 @@ function closeSel(){$("#sdlg").hidden=true}
 $("#selEdit").onclick=()=>{
   const ids=[...SEL].filter(id=>col.has(id));if(!ids.length)return;
   $("#sInfo").textContent=`${ids.length} ligne(s), ${ids.reduce((a,id)=>a+col.get(id).qty,0)} carte(s). Ce que tu laisses sur « Ne pas changer » reste tel quel.`;
+  $("#sPlace").replaceChildren(new Option("Ne pas changer",""),...placeList().map(p=>new Option(p.name,p.id)),new Option("+ Nouvel emplacement…","+"),...(ids.some(id=>locOf(col.get(id)).length)?[new Option("Non rangé (vider les emplacements)","-")]:[]));
+  $("#sHow").value="all";$("#sName").value="";$("#sNum").value=2;paintLot();
   $("#sCond").value="";$("#sFoil").value="";$("#sMsg").textContent="";$("#sOk").disabled=false;$("#sdlg").hidden=false;$("#sCond").focus();
 };
+/* rangement en lot : seuls les exemplaires non rangés sont placés, jusqu'à la limite choisie par carte */
+function lotLimit(){const h=$("#sHow").value;if(h==="all")return Infinity;if(h==="1")return 1;const n=parseInt($("#sNum").value,10);return n>=1?n:0}
+function paintLot(){
+  const pl=$("#sPlace").value,put=!!pl&&pl!=="-",box=$("#sPrev");
+  $("#sHowL").hidden=!put;$("#sNameR").hidden=pl!=="+";$("#sNumR").hidden=!put||$("#sHow").value!=="n";box.hidden=!pl;
+  if(!pl)return;
+  const es=[...SEL].map(id=>col.get(id)).filter(Boolean);
+  if(pl==="-"){let n=0;for(const e of es)n+=e.qty-freeOf(e);box.textContent=`${n} exemplaire(s) repasseront en « Non rangé ».`;return}
+  const lim=lotLimit();let n=0,c=0,full=0,there=0;
+  for(const e of es){const f=freeOf(e),k=Math.min(f,lim);if(k>0){n+=k;c++}if(!f)full++;else if(locOf(e).some(x=>x[0]===pl))there++}
+  box.textContent=(n?`${n} exemplaire(s) seront rangés, de ${c} carte(s).`:"Rien à ranger.")+(full?` ${full} carte(s) déjà entièrement rangée(s) ne bougeront pas.`:"")+(there?` ${there} carte(s) ont déjà un exemplaire ou plus à cet endroit : les nouveaux s'y ajoutent.`:"");
+}
+for(const id of ["sPlace","sHow","sNum"])$("#"+id).addEventListener("input",()=>{paintLot();if(id==="sPlace"&&$("#sPlace").value==="+")$("#sName").focus()});
 $("#sCancel").onclick=closeSel;
 $("#sdlg").addEventListener("click",ev=>{if(ev.target.id==="sdlg")closeSel()});
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&!$("#sdlg").hidden)closeSel()});
 $("#sForm").onsubmit=async ev=>{
   ev.preventDefault();
   const cond=$("#sCond").value,foilV=$("#sFoil").value;
-  if(!cond&&!foilV){$("#sMsg").textContent="Choisis un état ou un foil à appliquer.";return}
+  let pl=$("#sPlace").value;const lim=lotLimit();
+  if(!cond&&!foilV&&!pl){$("#sMsg").textContent="Choisis un emplacement, un état ou un foil à appliquer.";return}
+  if(pl&&pl!=="-"&&!lim){$("#sMsg").textContent="Indique un nombre d'exemplaires, 1 ou plus.";return}
+  if(pl==="+"){const er=nameErr(cleanName($("#sName").value));if(er){$("#sMsg").textContent=er;return}}
   $("#sOk").disabled=true;
-  const snap=new Map();let skipped=0,done=0;
+  const snap=new Map(),keepSnap=m=>{for(const [k,v] of m)if(!snap.has(k))snap.set(k,v)},plan=new Map();let skipped=0,done=0,placed=0,emptied=0;
   try{
+    if(pl==="+")pl=(await makePlace(cleanName($("#sName").value))).id;
+    if(pl==="-"){
+      const es=[...SEL].map(id=>col.get(id)).filter(e=>e&&locOf(e).length);keepSnap(snapCol(es.map(e=>e.id)));
+      for(const e of es)emptied+=e.qty-freeOf(e);
+      if(es.length)await commitLocal(es.map(e=>withLoc(e,[])),[]);
+    }else if(pl)for(const id of SEL){const e=col.get(id),k=e?Math.min(freeOf(e),lim):0;if(k>0)plan.set(id,k)}
     for(const id of [...SEL]){
       const e=col.get(id);if(!e)continue;
       const nc=cond||e.cond,nf=foilV===""?e.foil:foilV==="1",fin=finOf(e);
       if(nc===e.cond&&nf===e.foil)continue;
       if(fin&&((nf&&!fin.some(x=>x!=="nonfoil"))||(!nf&&!fin.includes("nonfoil")))){skipped++;continue}
-      for(const [k,v] of snapCol([id,id.split("|")[0]+"|"+(nf?1:0)+"|"+nc]))if(!snap.has(k))snap.set(k,v);
+      const to=id.split("|")[0]+"|"+(nf?1:0)+"|"+nc;keepSnap(snapCol([id,to]));
+      const mine=plan.get(id)||0;plan.delete(id);
       await moveCopies(id,e.qty,nc,nf);done++;
+      if(mine)plan.set(to,(plan.get(to)||0)+mine);
+    }
+    if(plan.size){
+      keepSnap(snapCol([...plan.keys()]));const puts=[];
+      for(const [id,k0] of plan){const e=col.get(id);if(!e)continue;const k=Math.min(k0,freeOf(e));if(k>0){puts.push(withLoc(e,[...locOf(e),[pl,k]]));placed+=k}}
+      if(puts.length)await commitLocal(puts,[]);
     }
   }catch(err){$("#sMsg").textContent="Modification impossible : "+err.message;$("#sOk").disabled=false;refresh();return}
   closeSel();SEL.clear();selSum();refresh();
-  const txt=`${done} ligne(s) modifiée(s)${skipped?` · ${skipped} ignorée(s) (foil impossible pour cette carte)`:""}`;
-  if(!done){toast(txt);return}
+  const txt=[placed?`${placed} exemplaire(s) rangé(s) dans « ${places.get(pl).name} »`:"",emptied?`${emptied} exemplaire(s) en « Non rangé »`:"",done||(!placed&&!emptied&&(cond||foilV))?`${done} ligne(s) modifiée(s)`:"",skipped?`${skipped} ignorée(s) (foil impossible pour cette carte)`:"",pl&&!placed&&!emptied?"aucun exemplaire à ranger":""].filter(Boolean).join(" · ").replace(/^a/,"A");
+  if(!done&&!placed&&!emptied){toast(txt);return}
   toast(txt,"Annuler",()=>backCol(snap).then(refresh),20000);
 };
 /* Réglages retenus d'une fois sur l'autre : extension, langue et état de la saisie rapide ; langue et état de l'ajout par extension */
