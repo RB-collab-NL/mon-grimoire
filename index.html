@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1f2433">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bF1VwF7jYlGR5lDNucQ8OvqeYSboH+tKQ7cFqeiahCE='; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.scryfall.io https://*.scryfall.com; font-src 'self'; connect-src 'self' https://api.scryfall.com https://evddslqrmixebuurmlni.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OHRsKDW2DDBuzQ6TMkKhbydaAxLdD2uSkGf7WXJPrm0='; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.scryfall.io https://*.scryfall.com; font-src 'self'; connect-src 'self' https://api.scryfall.com https://evddslqrmixebuurmlni.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Mon Grimoire – collection de cartes</title>
 <link rel="manifest" href="manifest.json">
@@ -165,7 +165,7 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 .tile{padding:4px;text-align:center;font-size:.75rem}
 .tile img{width:100%;aspect-ratio:5/7;border-radius:6px;background:var(--bd);display:block}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 12px);max-width:600px;margin:auto;background:#222736;color:#fff;border-radius:10px;padding:12px;display:flex;gap:10px;justify-content:space-between;align-items:center;z-index:7}
-#toast button{background:#fff;color:#222}
+#toast button{background:#fff;color:#222;flex:none}
 #zoom{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:9}
 #zoom img{max-width:92%;max-height:92%;border-radius:14px;transition:transform .15s}
 #zflip{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:11px 18px;border-radius:24px;background:#fff;color:#222;border:0;font-weight:700;font-size:1rem;box-shadow:0 2px 10px #0008}
@@ -181,9 +181,36 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 .brow .pw .flip svg{width:19px;height:19px}
 .tile .pw{display:block}
 .dtop img{cursor:zoom-in}
-#dlg,#edlg,#sdlg,#xdlg,#gdlg{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:8}
-#dForm,#eForm,#sForm,#xForm,#gForm{background:var(--card);border:1px solid var(--bd);border-radius:16px 16px 0 0;padding:16px;width:100%;max-width:520px;max-height:92vh;overflow:auto}
-@media(min-width:600px){#dlg,#edlg,#sdlg,#xdlg,#gdlg{align-items:center}#dForm,#eForm,#sForm,#xForm,#gForm{border-radius:16px}}
+#dlg,#edlg,#sdlg,#xdlg,#gdlg,#pdlg,#fdlg{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:8}
+#dForm,#eForm,#sForm,#xForm,#gForm,#pForm,#fForm{background:var(--card);border:1px solid var(--bd);border-radius:16px 16px 0 0;padding:16px;width:100%;max-width:520px;max-height:92vh;overflow:auto}
+@media(min-width:600px){#dlg,#edlg,#sdlg,#xdlg,#gdlg,#pdlg,#fdlg{align-items:center}#dForm,#eForm,#sForm,#xForm,#gForm,#pForm,#fForm{border-radius:16px}}
+/* Emplacements */
+#list .item.placed{flex-wrap:wrap}
+.locs{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;padding-top:8px;border-top:1px solid var(--bd);font-size:.82rem;line-height:1.3;overflow-wrap:anywhere}
+.locs span{padding:3px 0;color:var(--mu)}
+.locs .tag{padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--ac) 20%,var(--card));color:var(--tx)}
+.item .lnks{display:flex;flex-wrap:wrap;gap:0 6px}
+.item .lnks .lnk{white-space:nowrap}
+@media(max-width:360px){#list .item{gap:8px}#list .item img,#list .item .ph{width:70px}.item .lnks .lnk{padding:4px 7px}}
+.prow{display:flex;align-items:center;gap:8px;min-height:60px;padding:7px 8px 7px 14px;margin-bottom:8px;border:1px solid var(--bd);border-radius:10px;background:var(--bg)}
+.prow>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.prow small{display:block;color:var(--mu);font-size:.8rem}
+.prow b{min-width:28px;text-align:center;font-size:1.1rem}
+.prow button{width:44px;height:44px;padding:0;font-size:1.2rem;background:var(--card);flex:none}
+.prow.free{border-style:dashed;background:transparent}
+.prow.free b{margin-right:52px}
+#pForm h3{font:400 1.2rem/1.2 "Young Serif",Georgia,serif;margin:14px 0 10px}
+#pForm input,.pcard input{background:var(--bg)}
+#pForm .acts{position:sticky;bottom:-16px;background:var(--card);padding:8px 0 16px;margin-bottom:-16px}
+#pForm .acts button,#fForm .acts button{flex:1}
+#fList button{display:flex;justify-content:space-between;gap:10px;width:100%;min-height:48px;align-items:center;text-align:left;margin-bottom:8px;background:var(--bg);overflow-wrap:anywhere}
+#placeView{max-width:760px;margin:0 auto}
+#placeView h2{margin:12px 0}
+.pcard{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:10px;overflow-wrap:anywhere}
+.pcard.free{background:transparent;border-style:dashed}
+.pcard .row{margin:10px 0 0}
+.pcard .row button{min-height:44px}
+.pcard button.arm{background:#b3261e;color:#fff;border-color:#b3261e}
 #dForm label,#eForm label,#sForm label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--mu)}
 #dForm label.inl,#eForm label.inl{flex-direction:row;align-items:center;gap:8px;font-size:1rem;color:var(--tx)}
 #dPrice{margin-top:10px;font-size:.95rem;line-height:1.5}
@@ -396,6 +423,15 @@ input[type=file]{max-width:100%}
       </div>
     </div>
   </div>
+  <div id="placeView" hidden>
+    <button type="button" id="pBack">← Collection</button>
+    <h2>Mes emplacements</h2>
+    <form class="pcard" id="pNew"><label for="pName"><b>Nouvel emplacement</b></label>
+      <div class="row"><input id="pName" class="g" maxlength="40" placeholder="Ex. : Classeur rouge" autocomplete="off"><button class="p">Créer</button></div>
+      <div class="mu" id="pNewMsg" aria-live="polite"></div></form>
+    <div id="pList"></div>
+    <p class="mu">Supprimer un emplacement ne supprime aucune carte. Elles repassent en « Non rangé ».</p>
+  </div>
   <div class="cmain" id="colMain">
   <div class="box">
     <div class="row sbar"><input id="fText" type="search" class="g" placeholder="🔍 Rechercher une carte par nom (français ou anglais)" autocomplete="off" enterkeyhint="search"><button type="button" id="fClear" aria-label="Effacer la recherche" hidden>✕</button></div>
@@ -407,7 +443,7 @@ input[type=file]{max-width:100%}
       <select id="fSet" class="g"></select>
       <select id="sort" class="g"><option value="name">Tri : nom</option><option value="price">Tri : prix</option><option value="set">Tri : extension</option><option value="new">Tri : ajout récent</option></select>
     </div>
-    <div class="row"><button type="button" id="selMode" class="g" aria-pressed="false">☑ Sélectionner plusieurs cartes</button></div>
+    <div class="row"><button type="button" id="selMode" class="g" aria-pressed="false">☑ Sélectionner plusieurs cartes</button><button type="button" id="pOpen" class="g">📍 Mes emplacements</button></div>
     <label class="mu" id="fAllLbl"><input type="checkbox" id="fAll" disabled> Voir toute l'extension : cartes manquantes grisées <span id="fAllHint">(choisis d'abord une extension)</span></label>
   </div>
   <aside id="prog" class="box" aria-live="polite"></aside>
@@ -524,9 +560,29 @@ input[type=file]{max-width:100%}
     <div class="row" id="eNrow">
       <label class="inl">Exemplaires concernés <input type="number" id="eN" min="1" value="1" inputmode="numeric" style="width:5.5em"></label>
     </div>
+    <div id="eLoc" class="mu" hidden>Les exemplaires non rangés sont modifiés en premier. Les autres gardent leur emplacement.</div>
     <div id="eMsg" class="mu" aria-live="polite"></div>
     <div class="row acts"><button type="button" id="eCancel">Annuler</button><button class="p" id="eOk">Enregistrer</button></div>
   </form>
+</div>
+<div id="pdlg" hidden>
+  <form id="pForm" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+    <div class="dtop"><div id="pImg"></div><div><h2 id="pTitle"></h2><div class="mu" id="pInfo"></div></div></div>
+    <h3>Où sont-ils rangés ?</h3>
+    <div id="pRows"></div>
+    <div class="prow free"><span>Non rangé<small>Calculé automatiquement</small></span><b id="pFree"></b></div>
+    <div class="row"><input id="pAdd" class="g" maxlength="40" placeholder="Nouvel emplacement" aria-label="Nom du nouvel emplacement" autocomplete="off"><button type="button" id="pAddB">+ Créer</button></div>
+    <div id="pMsg" class="mu" aria-live="polite"></div>
+    <div class="row acts"><button type="button" id="pCancel">Annuler</button><button class="p" id="pOk">Enregistrer</button></div>
+  </form>
+</div>
+<div id="fdlg" hidden>
+  <div id="fForm" role="dialog" aria-modal="true" aria-labelledby="fTitle">
+    <h2 id="fTitle">D'où retires-tu cet exemplaire ?</h2>
+    <p class="mu" id="fInfo"></p>
+    <div id="fList"></div>
+    <div class="row acts"><button type="button" id="fCancel">Annuler</button></div>
+  </div>
 </div>
 <div id="xdlg" hidden>
   <form id="xForm" role="dialog" aria-modal="true" aria-labelledby="xTitle">
@@ -576,7 +632,32 @@ const col=new Map();
 /* Liste de souhaits : même stockage et même synchro que la collection, ids « w|… » */
 const wish=new Map();
 const isW=id=>typeof id==="string"&&id.startsWith("w|");
-const entOf=id=>col.get(id)||wish.get(id);
+/* Emplacements : même stockage et même synchro, ids « t|… » ; la répartition est dans la carte : e.loc = {idEmplacement: nombre}, le reste est « non rangé ».
+   Un emplacement supprimé laisse des références sans effet dans les cartes (ignorées par locOf) : la suppression est donc immédiate et annulable. */
+const places=new Map();
+const isP=id=>typeof id==="string"&&id.startsWith("t|");
+const mapOf=id=>isW(id)?wish:isP(id)?places:col;
+const entOf=id=>mapOf(id).get(id);
+const validP=e=>!!e&&e.p===1&&typeof e.id==="string"&&isP(e.id)&&typeof e.name==="string"&&e.name.trim().length>0&&e.name.length<=40;
+function locOf(e){
+  const r=[];let left=e.qty;
+  if(e.loc&&typeof e.loc==="object")for(const id of Object.keys(e.loc)){const n=e.loc[id];if(left>0&&places.has(id)&&Number.isInteger(n)&&n>0){const k=Math.min(n,left);r.push([id,k]);left-=k}}
+  return r;
+}
+const freeOf=e=>locOf(e).reduce((a,x)=>a-x[1],e.qty);
+function withLoc(e,pairs){const o={...e},m={};for(const [id,n] of pairs)if(n>0)m[id]=(m[id]||0)+n;if(Object.keys(m).length)o.loc=m;else delete o.loc;return o}
+/* retire k exemplaires : d'abord de l'emplacement demandé, sinon des non rangés, puis de l'emplacement le plus rempli */
+function takeLoc(e,k,from){
+  const L=locOf(e).map(x=>[...x]),took=[];
+  const pull=x=>{const n=Math.min(k,x[1]);if(n>0){x[1]-=n;k-=n;took.push([x[0],n])}};
+  if(from){const x=L.find(y=>y[0]===from);if(x)pull(x)}
+  k-=Math.min(k,freeOf(e));
+  while(k>0&&L.some(x=>x[1]>0))pull(L.reduce((a,b)=>b[1]>a[1]?b:a));
+  return {keep:L,took};
+}
+/* photo de quelques cartes, pour un « Annuler » exact */
+function snapCol(ids){const m=new Map();for(const id of ids)if(!m.has(id))m.set(id,col.has(id)?{...col.get(id)}:null);return m}
+const backCol=m=>commitLocal([...m.values()].filter(Boolean).map(x=>({...x})),[...m].filter(x=>!x[1]).map(x=>x[0]));
 function validW(e){return !!e&&e.w===1&&typeof e.id==="string"&&isW(e.id)&&["set","setName","cn","lang","name","printed"].every(k=>typeof e[k]==="string")&&Number.isInteger(e.want)&&e.want>0&&[e.eur,e.eurFoil].every(v=>v==null||typeof v==="number")}
 let db=null, shown=60, nextPage=null, found=[];
 
@@ -587,8 +668,8 @@ function write(fn){return new Promise((ok,ko)=>{if(!db)return ok();const t=db.tr
 const deadM=new Map();
 function commitLocal(puts,dels){
   const now=Date.now();
-  for(const e of puts){e.upd=now;(e.w?wish:col).set(e.id,e);deadM.delete(e.id)}
-  for(const id of dels){(isW(id)?wish:col).delete(id);deadM.set(id,{id,upd:now})}
+  for(const e of puts){e.upd=now;mapOf(e.id).set(e.id,e);deadM.delete(e.id)}
+  for(const id of dels){mapOf(id).delete(id);deadM.set(id,{id,upd:now})}
   syncSoon();
   return write((s,t)=>{
     const dead=t.objectStore("dead"),out=t.objectStore("outbox");
@@ -657,23 +738,28 @@ async function addCard(c,qty,foil,cond,enCard){
     colors:c.colors||face(c).colors||[],type:c.type_line||face(c).type_line||"",rarity:c.rarity,
     img:imgOf(c,"small"),big:imgOf(c,"normal"),
     eur:num(en.prices&&en.prices.eur),eurFoil:num(en.prices&&(en.prices.eur_foil||en.prices.eur_etched)),
-    foil,cond,fin:c.finishes||null,qty:(old?old.qty:0)+qty,added:Date.now(),pt:Date.now()};
+    foil,cond,fin:c.finishes||null,qty:(old?old.qty:0)+qty,added:Date.now(),pt:Date.now(),...(old&&old.loc?{loc:old.loc}:{})};
   noteDfc(c);
   await put(e);fulfilWish(c.set,c.collector_number,qty);refresh();
   return e;
 }
 /* Quantité +/− : plusieurs appuis rapprochés sur la même carte = un seul « Annuler » qui revient à l'état de départ */
 let qtyPend=null;
-function changeQty(e,d){
-  const id=e.id,now=Date.now();
-  if(!qtyPend||qtyPend.id!==id||now-qtyPend.t>6000)qtyPend={id,before:{...e}};
-  qtyPend.t=now;const before=qtyPend.before;
-  e.qty+=d;
-  if(e.qty>0)put(e);else del(id);
+function changeQty(e,d,from){
+  const id=e.id,now=Date.now(),cur=col.get(id);if(!cur)return;
+  let where="";
+  if(d<0&&cur.qty>1&&!freeOf(cur)){
+    const L=locOf(cur);
+    if(!from&&L.length>1){askFrom(cur,L);return}
+    from=from||L[0][0];where=` · retirée de « ${places.get(from).name} »`;
+  }
+  if(!qtyPend||qtyPend.id!==id||now-qtyPend.t>6000)qtyPend={id,before:{...cur}};
+  qtyPend.t=now;const before=qtyPend.before,qty=cur.qty+d;
+  if(qty>0)put(d<0&&cur.loc?withLoc({...cur,qty},takeLoc(cur,-d,from).keep):{...cur,qty});else del(id);
   refresh();
-  toast(e.qty>0?`${e.printed} : ${e.qty} exemplaire(s)`:`${e.printed} retirée`,"Annuler",()=>{qtyPend=null;put({...before}).then(refresh)});
+  toast(qty>0?`${cur.printed} : ${qty} exemplaire(s)${where}`:`${cur.printed} retirée`,"Annuler",()=>{qtyPend=null;put({...before}).then(refresh)});
 }
-function remove(id,qty){const e=col.get(id);if(!e)return;e.qty-=qty;(e.qty>0?put(e):del(id));refresh()}
+function remove(id,qty){const e=col.get(id);if(!e)return;const n=e.qty-qty;(n>0?put(withLoc({...e,qty:n},takeLoc(e,qty).keep)):del(id));refresh()}
 
 /* Interface */
 let toastTimer;
@@ -797,7 +883,8 @@ function refresh(){
   ls.value=sets.has(lc)?lc:"";
   buildList();
   $("#wCnt").textContent=wish.size||"";
-  if(!$("#col").hidden)(wishOpen?renderWish:renderList)();
+  $("#pOpen").textContent="📍 Mes emplacements"+(places.size?` (${places.size})`:"");
+  if(!$("#col").hidden)(placeOpen?renderPlaces:wishOpen?renderWish:renderList)();
   if(!$("#bulk").hidden&&B.set){for(const c of B.cards)paintHeart(c);updWish()}
 }
 /* Fraîcheur des prix : le prix le plus ancien de la collection (date de l'ajout ou de la dernière actualisation) */
@@ -969,11 +1056,14 @@ function itemEl(e){
   const row=el("div",{className:"item"+(SEL.has(e.id)?" sel":"")},w,
     el("div",{className:"i"},el("div",{textContent:e.printed}),
       el("div",{className:"mu",textContent:`${e.set.toUpperCase()} #${e.cn} · ${e.lang.toUpperCase()} · ${e.cond}${e.foil?" · Foil":""} · ${price(e)==null?"prix inconnu":euro(price(e))}`}),
-      el("button",{type:"button",className:"lnk",textContent:"✎ Modifier",onclick:()=>openEdit(e)})),
+      el("div",{className:"lnks"},el("button",{type:"button",className:"lnk",textContent:"✎ Modifier",onclick:()=>openEdit(e)}),
+        el("button",{type:"button",className:"lnk",textContent:"📍 Ranger",onclick:()=>openPlace(e)}))),
     el("div",{className:"q"},
       el("button",{textContent:"−",ariaLabel:"Retirer",onclick:()=>changeQty(e,-1)}),
       el("b",{textContent:e.qty}),
       el("button",{textContent:"+",ariaLabel:"Ajouter",onclick:()=>changeQty(e,1)})));
+  const L=e.loc?locOf(e):[];
+  if(L.length){const f=freeOf(e);row.classList.add("placed");row.append(el("div",{className:"locs"},...L.map(([id,n])=>el("span",{className:"tag"},places.get(id).name+" ",el("b",{textContent:"× "+n}))),f?el("span",{},"Non rangé ",el("b",{textContent:"× "+f})):""))}
   /* en mode sélection, toucher la ligne (image, boutons…) coche / décoche au lieu d'agir */
   row.addEventListener("click",ev=>{
     if(!selMode)return;
@@ -1124,21 +1214,21 @@ $("#sForm").onsubmit=async ev=>{
   const cond=$("#sCond").value,foilV=$("#sFoil").value;
   if(!cond&&!foilV){$("#sMsg").textContent="Choisis un état ou un foil à appliquer.";return}
   $("#sOk").disabled=true;
-  const done=[];let skipped=0;
+  const snap=new Map();let skipped=0,done=0;
   try{
     for(const id of [...SEL]){
       const e=col.get(id);if(!e)continue;
       const nc=cond||e.cond,nf=foilV===""?e.foil:foilV==="1",fin=finOf(e);
       if(nc===e.cond&&nf===e.foil)continue;
       if(fin&&((nf&&!fin.some(x=>x!=="nonfoil"))||(!nf&&!fin.includes("nonfoil")))){skipped++;continue}
-      const qty=e.qty,oc=e.cond,of=e.foil,nid=await moveCopies(id,qty,nc,nf);
-      done.push({nid,qty,oc,of});
+      for(const [k,v] of snapCol([id,id.split("|")[0]+"|"+(nf?1:0)+"|"+nc]))if(!snap.has(k))snap.set(k,v);
+      await moveCopies(id,e.qty,nc,nf);done++;
     }
   }catch(err){$("#sMsg").textContent="Modification impossible : "+err.message;$("#sOk").disabled=false;refresh();return}
   closeSel();SEL.clear();selSum();refresh();
-  const txt=`${done.length} ligne(s) modifiée(s)${skipped?` · ${skipped} ignorée(s) (foil impossible pour cette carte)`:""}`;
-  if(!done.length){toast(txt);return}
-  toast(txt,"Annuler",async()=>{try{for(const d of done.reverse())await moveCopies(d.nid,d.qty,d.oc,d.of)}catch(err){toast("Annulation impossible : "+err.message);return}refresh()},20000);
+  const txt=`${done} ligne(s) modifiée(s)${skipped?` · ${skipped} ignorée(s) (foil impossible pour cette carte)`:""}`;
+  if(!done){toast(txt);return}
+  toast(txt,"Annuler",()=>backCol(snap).then(refresh),20000);
 };
 /* Réglages retenus d'une fois sur l'autre : extension, langue et état de la saisie rapide ; langue et état de l'ajout par extension */
 const QK="grimoire.quick";
@@ -1633,8 +1723,9 @@ function setCols(n){
 for(const b of document.querySelectorAll("#wCols button"))b.onclick=()=>{ls(WC_KEY,setCols(+b.dataset.n))};
 setCols(ls(WC_KEY));
 const wp=e=>e.eur??e.eurFoil??0;
+let placeOpen=false;
 function setView(w){
-  wishOpen=w;$("#vCol").classList.toggle("on",!w);$("#vWish").classList.toggle("on",w);
+  placeOpen=false;$("#placeView").hidden=true;wishOpen=w;$("#vCol").classList.toggle("on",!w);$("#vWish").classList.toggle("on",w);
   $("#colMain").hidden=w;$("#wishView").hidden=!w;
   if(w){wShown=60;renderWish()}else{setWSelMode(false);setSelMode(false);refresh()}
 }
@@ -1806,7 +1897,7 @@ function acqPlan(e,mine){
   const foil=!!(e.fin&&!e.fin.includes("nonfoil")),cond="NM",pid=e.id.slice(2),id=`${pid}|${foil?1:0}|${cond}`;
   const base=mine&&mine.has(id)?mine.get(id):col.get(id);
   const ne={id,set:e.set,setName:e.setName,cn:e.cn,lang:e.lang,name:e.name,printed:e.printed,colors:e.colors||[],type:e.type||"",rarity:e.rarity,img:e.img,big:e.big,
-    eur:e.eur,eurFoil:e.eurFoil,foil,cond,fin:e.fin||null,qty:(base?base.qty:0)+1,added:Date.now(),pt:e.pt||Date.now()};
+    eur:e.eur,eurFoil:e.eurFoil,foil,cond,fin:e.fin||null,qty:(base?base.qty:0)+1,added:Date.now(),pt:e.pt||Date.now(),...(base&&base.loc?{loc:base.loc}:{})};
   if(mine)mine.set(id,ne);
   return {id,ne,puts:e.want>1?[ne,{...e,want:e.want-1}]:[ne],dels:e.want>1?[]:[e.id],foil,cond};
 }
@@ -1910,7 +2001,7 @@ function openEdit(e){
   $("#eInfo").textContent=`${e.setName} · ${e.set.toUpperCase()} #${e.cn} · ${e.lang.toUpperCase()} · ${e.qty} exemplaire(s)`;
   $("#eImg").replaceChildren(String(e.img).startsWith("https://")?el("img",{src:e.img,alt:""}):el("div",{className:"ph"}));
   $("#eCond").value=e.cond;$("#eFoil").checked=e.foil;
-  $("#eN").max=e.qty;$("#eN").value=e.qty;$("#eNrow").hidden=e.qty<2;
+  $("#eN").max=e.qty;$("#eN").value=e.qty;$("#eNrow").hidden=e.qty<2;$("#eLoc").hidden=e.qty<2||!locOf(e).length;
   $("#eMsg").textContent="";$("#eOk").disabled=false;$("#edlg").hidden=false;$("#eCond").focus();
 }
 function closeEdit(){$("#edlg").hidden=true;eEntry=null;if(eFocus&&eFocus.focus)eFocus.focus()}
@@ -1920,8 +2011,8 @@ async function moveCopies(id,k,cond,foil){
   if(!e||k<1||k>e.qty)throw new Error("carte introuvable");
   const newId=id.split("|")[0]+"|"+(foil?1:0)+"|"+cond;
   if(newId===id)return id;
-  const t=col.get(newId)||{...e,id:newId,foil,cond,qty:0};
-  const target={...t,qty:t.qty+k},rest=e.qty>k?{...e,qty:e.qty-k}:null;
+  const old=col.get(newId),t=old||{...e,id:newId,foil,cond,qty:0},{keep,took}=k===e.qty?{keep:[],took:locOf(e)}:takeLoc(e,k);
+  const target=withLoc({...t,qty:t.qty+k},[...(old?locOf(old):[]),...took]),rest=e.qty>k?withLoc({...e,qty:e.qty-k},keep):null;
   await commitLocal(rest?[target,rest]:[target],rest?[]:[id]);
   return newId;
 }
@@ -1937,21 +2028,129 @@ $("#eForm").onsubmit=async ev=>{
   const fin=finOf(e);
   if(fin&&foil&&!fin.some(x=>x!=="nonfoil")){msg.textContent="Cette carte n'existe pas en foil.";return}
   if(fin&&!foil&&!fin.includes("nonfoil")){msg.textContent="Cette carte n'existe qu'en foil.";return}
-  const old={cond:e.cond,foil:e.foil},oldId=e.id;
+  const oldId=e.id,snap=snapCol([oldId,oldId.split("|")[0]+"|"+(foil?1:0)+"|"+cond]);
   $("#eOk").disabled=true;
   try{
-    const newId=await moveCopies(oldId,k,cond,foil);
+    await moveCopies(oldId,k,cond,foil);
     closeEdit();refresh();
-    toast(`${k} × ${e.printed} : ${cond}${foil?" · Foil":""}`,"Annuler",()=>{moveCopies(newId,k,old.cond,old.foil).then(refresh).catch(err=>toast("Annulation impossible : "+err.message))});
+    toast(`${k} × ${e.printed} : ${cond}${foil?" · Foil":""}`,"Annuler",()=>backCol(snap).then(refresh));
   }catch(err){msg.textContent="Modification impossible : "+err.message;$("#eOk").disabled=false}
 };
+
+/* Emplacements : créer, renommer, supprimer, répartir les exemplaires d'une carte */
+const placeList=()=>[...places.values()].sort((a,b)=>a.name.localeCompare(b.name,"fr",{numeric:true}));
+const cleanName=v=>v.replace(/\s+/g," ").trim().slice(0,40);
+function nameErr(name,selfId){
+  if(!name)return "Donne un nom à cet emplacement.";
+  if(norm(name)===norm("Non rangé"))return "« Non rangé » existe déjà : c'est le classement automatique.";
+  for(const p of places.values())if(p.id!==selfId&&norm(p.name)===norm(name))return `« ${p.name} » existe déjà.`;
+  return "";
+}
+const newPid=()=>"t|"+Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(16).padStart(2,"0")).join("");
+async function makePlace(name){const p={id:newPid(),p:1,name,added:Date.now()};await commitLocal([p],[]);return p}
+/* fenêtre « Ranger » */
+let pEntry=null,pN=null,pRowsUpd=[],pFocus=null;
+const pLeft=()=>{let n=pEntry.qty;for(const v of pN.values())n-=v;return n};
+function paintPlace(){for(const f of pRowsUpd)f();$("#pFree").textContent=pLeft()}
+function buildPlaceRows(){
+  pRowsUpd=[];
+  $("#pRows").replaceChildren(...placeList().map(p=>{
+    const step=d=>{const v=(pN.get(p.id)||0)+d;if(v<0||d>pLeft())return;pN.set(p.id,v);paintPlace()};
+    const m=el("button",{type:"button",textContent:"−",ariaLabel:`Un de moins dans ${p.name}`,onclick:()=>step(-1)}),b=el("b",{}),
+      a=el("button",{type:"button",textContent:"+",ariaLabel:`Un de plus dans ${p.name}`,onclick:()=>step(1)});
+    pRowsUpd.push(()=>{const n=pN.get(p.id)||0;b.textContent=n;m.disabled=!n;a.disabled=!pLeft()});
+    return el("div",{className:"prow"},el("span",{textContent:p.name}),m,b,a);
+  }));
+  paintPlace();
+}
+function openPlace(e){
+  e=col.get(e.id);if(!e)return;
+  pEntry=e;pN=new Map(locOf(e));pFocus=document.activeElement;
+  $("#pTitle").textContent=e.printed;
+  $("#pInfo").textContent=`${e.set.toUpperCase()} #${e.cn} · ${e.lang.toUpperCase()} · ${e.cond}${e.foil?" · Foil":""} · ${e.qty} exemplaire(s)`;
+  $("#pImg").replaceChildren(String(e.img).startsWith("https://")?el("img",{src:e.img,alt:""}):el("div",{className:"ph"}));
+  $("#pAdd").value="";$("#pMsg").textContent=places.size?"":"Crée ton premier emplacement : un classeur, un deck, une boîte…";$("#pOk").disabled=false;
+  buildPlaceRows();$("#pdlg").hidden=false;$("#pForm").scrollTop=0;
+}
+function closePlace(){$("#pdlg").hidden=true;pEntry=null;if(pFocus&&pFocus.isConnected)pFocus.focus()}
+/* crée l'emplacement saisi et y met un exemplaire s'il en reste un non rangé */
+async function addPlaceHere(){
+  const name=cleanName($("#pAdd").value),err=nameErr(name);
+  if(err){$("#pMsg").textContent=err;return false}
+  $("#pAdd").value="";
+  const p=await makePlace(name);if(!pEntry)return false;
+  if(pLeft()>0)pN.set(p.id,1);
+  $("#pMsg").textContent=`« ${name} » créé.`;buildPlaceRows();return true;
+}
+$("#pAddB").onclick=addPlaceHere;
+$("#pAdd").addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();addPlaceHere()}});
+$("#pForm").onsubmit=async ev=>{
+  ev.preventDefault();if(!pEntry)return;
+  if(cleanName($("#pAdd").value)&&!await addPlaceHere())return;
+  const cur=col.get(pEntry.id);
+  if(!cur){closePlace();refresh();toast("Cette carte n'est plus dans ta collection.");return}
+  const pairs=[...pN].filter(x=>x[1]>0&&places.has(x[0]));
+  if(pairs.reduce((a,x)=>a+x[1],0)>cur.qty){pEntry=cur;$("#pMsg").textContent=`La quantité a changé : il n'y a plus que ${cur.qty} exemplaire(s). Ajuste la répartition.`;paintPlace();return}
+  $("#pOk").disabled=true;
+  const before={...cur};
+  await commitLocal([withLoc(cur,pairs)],[]);closePlace();refresh();
+  toast(`${cur.printed} : rangement enregistré`,"Annuler",()=>commitLocal([before],[]).then(refresh));
+};
+$("#pCancel").onclick=closePlace;
+$("#pdlg").addEventListener("click",ev=>{if(ev.target.id==="pdlg")closePlace()});
+/* « − » quand tout est rangé à plusieurs endroits : demander d'où vient l'exemplaire */
+function askFrom(e,L){
+  $("#fInfo").textContent=`${e.printed} : tous les exemplaires sont rangés.`;
+  $("#fList").replaceChildren(...L.map(([id,n])=>el("button",{type:"button",onclick:()=>{closeFrom();changeQty(e,-1,id)}},el("span",{textContent:places.get(id).name}),el("b",{textContent:"× "+n}))));
+  $("#fdlg").hidden=false;$("#fList button").focus();
+}
+function closeFrom(){$("#fdlg").hidden=true}
+$("#fCancel").onclick=closeFrom;
+$("#fdlg").addEventListener("click",ev=>{if(ev.target.id==="fdlg")closeFrom()});
+document.addEventListener("keydown",ev=>{if(ev.key!=="Escape")return;if(!$("#fdlg").hidden)closeFrom();else if(!$("#pdlg").hidden)closePlace()});
+/* page « Mes emplacements » */
+let pRen=null;
+function renderPlaces(){
+  if(pRen&&!places.has(pRen))pRen=null;
+  if(pRen&&$("#pList input"))return; /* renommage en cours : ne pas effacer la saisie */
+  const cnt=new Map();let free=0;
+  for(const e of col.values()){let f=e.qty;if(e.loc)for(const [id,n] of locOf(e)){cnt.set(id,(cnt.get(id)||0)+n);f-=n}free+=f}
+  const txt=n=>`${n.toLocaleString("fr-FR")} carte${n>1?"s":""}`;
+  $("#pList").replaceChildren(...placeList().map(p=>{
+    if(pRen===p.id){
+      const i=el("input",{className:"g",value:p.name,maxLength:40,ariaLabel:"Nouveau nom"}),m=el("div",{className:"mu"}),end=()=>{pRen=null;$("#pList").replaceChildren();refresh()};
+      const f=el("form",{className:"pcard",onsubmit:async ev=>{
+        ev.preventDefault();const name=cleanName(i.value),err=nameErr(name,p.id),cur=places.get(p.id);
+        if(err){m.textContent=err;return}
+        if(cur&&name!==cur.name)await commitLocal([{...cur,name}],[]);
+        end();
+      }},el("div",{className:"row"},i),m,el("div",{className:"row"},el("button",{type:"button",className:"g",textContent:"Annuler",onclick:end}),el("button",{className:"p g",textContent:"Enregistrer"})));
+      setTimeout(()=>{i.focus();i.select()},0);return f;
+    }
+    const n=cnt.get(p.id)||0,d=el("button",{type:"button",className:"g",textContent:"Supprimer",onclick:async()=>{
+      if(n&&!d.classList.contains("arm")){d.classList.add("arm");d.textContent="Confirmer la suppression";setTimeout(()=>{d.classList.remove("arm");d.textContent="Supprimer"},4000);return}
+      const old=places.get(p.id);if(!old)return;
+      await commitLocal([],[p.id]);refresh();
+      toast(`« ${old.name} » supprimé${n?` · ${txt(n)} en « Non rangé »`:""}`,"Annuler",()=>commitLocal([{...old}],[]).then(refresh),20000);
+    }});
+    return el("div",{className:"pcard"},el("b",{textContent:p.name}),el("div",{className:"mu",textContent:txt(n)}),
+      el("div",{className:"row"},el("button",{type:"button",className:"g",textContent:"Renommer",onclick:()=>{pRen=p.id;$("#pList").replaceChildren();renderPlaces()}}),d));
+  }),el("div",{className:"pcard free"},el("b",{textContent:"Non rangé"}),el("div",{className:"mu",textContent:txt(free)})));
+}
+$("#pNew").onsubmit=async ev=>{
+  ev.preventDefault();const name=cleanName($("#pName").value),err=nameErr(name);
+  $("#pNewMsg").textContent=err;if(err)return;
+  $("#pName").value="";await makePlace(name);refresh();$("#pNewMsg").textContent=`« ${name} » créé.`;
+};
+$("#pOpen").onclick=()=>{setView(false);placeOpen=true;pRen=null;$("#pList").replaceChildren();$("#pNewMsg").textContent="";$("#colMain").hidden=true;$("#placeView").hidden=false;renderPlaces();window.scrollTo(0,0)};
+$("#pBack").onclick=()=>{setView(false);window.scrollTo(0,0)};
 
 /* Export / import */
 function download(name,text,type){const a=el("a",{href:URL.createObjectURL(new Blob([text],{type})),download:name});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 const today=()=>new Date().toISOString().slice(0,10);
 const BK_KEY="grimoire.lastBackup";
 $("#expJson").onclick=()=>{
-  download(`grimoire-${today()}.json`,JSON.stringify({app:"grimoire",exported:new Date().toISOString(),cards:[...col.values()],wish:[...wish.values()]}),"application/json");
+  download(`grimoire-${today()}.json`,JSON.stringify({app:"grimoire",exported:new Date().toISOString(),cards:[...col.values()],wish:[...wish.values()],places:[...places.values()]}),"application/json");
   ls(BK_KEY,Date.now());renderBackup();
 };
 /* État de la sauvegarde : dernière exportation et nombre de modifications depuis */
@@ -1959,6 +2158,7 @@ function backupState(){
   const at=ls(BK_KEY)||0;let k=0;
   for(const e of col.values())if((e.upd||0)>at)k++;
   for(const e of wish.values())if((e.upd||0)>at)k++;
+  for(const e of places.values())if((e.upd||0)>at)k++;
   for(const d of deadM.values())if((d.upd||0)>at)k++;
   const days=at?Math.floor((Date.now()-at)/864e5):null;
   return{at,k,days,stale:col.size>0&&(!at||days>=14||k>=50)};
@@ -1975,8 +2175,8 @@ function renderBackup(){
 $("#bkGo").onclick=()=>{document.querySelector("[data-tab=save]").click();$("#expJson").scrollIntoView({block:"center"});$("#expJson").focus()};
 $("#expCsv").onclick=()=>{
   const q=v=>`"${String(v==null?"":v).replace(/"/g,'""')}"`;
-  const rows=[["Quantité","Nom","Nom imprimé","Code extension","Extension","Numéro","Langue","Foil","État","Prix EUR"],
-    ...[...col.values()].map(e=>[e.qty,e.name,e.printed,e.set.toUpperCase(),e.setName,e.cn,e.lang,e.foil?"oui":"non",e.cond,price(e)==null?"":String(price(e)).replace(".",",")])];
+  const rows=[["Quantité","Nom","Nom imprimé","Code extension","Extension","Numéro","Langue","Foil","État","Prix EUR","Emplacements"],
+    ...[...col.values()].map(e=>[e.qty,e.name,e.printed,e.set.toUpperCase(),e.setName,e.cn,e.lang,e.foil?"oui":"non",e.cond,price(e)==null?"":String(price(e)).replace(".",","),locOf(e).map(([id,n])=>`${places.get(id).name} x${n}`).join(", ")])];
   download(`grimoire-${today()}.csv`,"﻿"+rows.map(r=>r.map(q).join(";")).join("\r\n"),"text/csv");
 };
 /* Export d'une liste texte (Moxfield, Cardmarket) */
@@ -2008,7 +2208,7 @@ $("#impJson").onchange=async ev=>{
   const f=ev.target.files[0],b=$("#doRestore"),info=$("#restoreInfo");b.hidden=true;info.hidden=true;if(!f)return;
   try{
     const d=JSON.parse(await f.text());
-    if(d.app!=="grimoire"||!Array.isArray(d.cards)||!d.cards.every(valid)||(d.wish!==undefined&&!(Array.isArray(d.wish)&&d.wish.every(validW))))throw 0;
+    if(d.app!=="grimoire"||!Array.isArray(d.cards)||!d.cards.every(valid)||(d.wish!==undefined&&!(Array.isArray(d.wish)&&d.wish.every(validW)))||(d.places!==undefined&&!(Array.isArray(d.places)&&d.places.every(validP))))throw 0;
     const keep=new Set(d.cards.map(e=>e.id));let add=0,chg=0,same=0,nNew=0,nOld=0;
     for(const e of d.cards){nNew+=e.qty;const o=col.get(e.id);if(!o)add++;else if(o.qty!==e.qty)chg++;else same++}
     for(const e of col.values())nOld+=e.qty;
@@ -2021,9 +2221,11 @@ $("#impJson").onchange=async ev=>{
     b.onclick=async()=>{
       const old=[...col.values()].map(x=>({...x})),oldIds=new Set(old.map(x=>x.id));
       const oldW=[...wish.values()].map(x=>({...x})),oldWIds=new Set(oldW.map(x=>x.id)),newW=d.wish||null,keepW=new Set((newW||[]).map(x=>x.id));
-      await commitLocal(newW?[...d.cards,...newW]:d.cards,[...col.keys()].filter(id=>!keep.has(id)).concat(newW?[...wish.keys()].filter(id=>!keepW.has(id)):[]));b.hidden=true;info.hidden=true;ev.target.value="";refresh();
+      /* emplacements : ceux du fichier s'ajoutent, ceux créés depuis sont gardés */
+      const newP=d.places||[],snapP=newP.map(x=>[x.id,places.has(x.id)?{...places.get(x.id)}:null]);
+      await commitLocal([...newP,...d.cards,...(newW||[])],[...col.keys()].filter(id=>!keep.has(id)).concat(newW?[...wish.keys()].filter(id=>!keepW.has(id)):[]));b.hidden=true;info.hidden=true;ev.target.value="";refresh();
       toast(`Sauvegarde restaurée : ${d.cards.length} référence(s)${newW?` et ${newW.length} souhait(s)`:""}`,"Annuler",async()=>{
-        await commitLocal(newW?[...old,...oldW]:old,[...col.keys()].filter(id=>!oldIds.has(id)).concat(newW?[...wish.keys()].filter(id=>!oldWIds.has(id)):[]));refresh();toast("Restauration annulée : ta collection d'avant est revenue")},20000)};
+        await commitLocal([...snapP.map(x=>x[1]).filter(Boolean),...old,...(newW?oldW:[])],[...col.keys()].filter(id=>!oldIds.has(id)).concat(newW?[...wish.keys()].filter(id=>!oldWIds.has(id)):[],snapP.filter(x=>!x[1]).map(x=>x[0])));refresh();toast("Restauration annulée : ta collection d'avant est revenue")},20000)};
   }catch(_){toast("Ce fichier n'est pas une sauvegarde valide.")}
 };
 function parseCsv(text){
@@ -2131,26 +2333,26 @@ function signOutLocal(msg){
 /* Données locales : ce qui est envoyé / reçu */
 const idbKeys=name=>new Promise((ok,ko)=>{if(!db)return ok([]);const r=db.transaction(name).objectStore(name).getAllKeys();r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 async function wipeLocal(){
-  col.clear();wish.clear();deadM.clear();
+  col.clear();wish.clear();places.clear();deadM.clear();
   await write((s,t)=>{s.clear();t.objectStore("dead").clear();t.objectStore("outbox").clear()});
   refresh();
 }
 async function markAllDirty(){
   const now=Date.now();
-  for(const e of [...col.values(),...wish.values()])if(!e.upd)e.upd=e.added||now;
-  await write((s,t)=>{const out=t.objectStore("outbox");for(const e of [...col.values(),...wish.values()]){s.put(e);out.put({id:e.id})}for(const d of deadM.values())out.put({id:d.id})});
+  for(const e of [...col.values(),...wish.values(),...places.values()])if(!e.upd)e.upd=e.added||now;
+  await write((s,t)=>{const out=t.objectStore("outbox");for(const e of [...col.values(),...wish.values(),...places.values()]){s.put(e);out.put({id:e.id})}for(const d of deadM.values())out.put({id:d.id})});
 }
 async function applyRemote(rows){
   const puts=[],dels=[];
   for(const r of rows){
-    const W=isW(r.id),loc=(W?wish:col).get(r.id),dd=deadM.get(r.id),lu=loc?(loc.upd||0):dd?dd.upd:-1;
+    const loc=entOf(r.id),dd=deadM.get(r.id),lu=loc?(loc.upd||0):dd?dd.upd:-1;
     if(!(r.upd>lu))continue;
     if(r.deleted)dels.push(r);
-    else if((W?validW(r.data):valid(r.data))&&r.data.id===r.id)puts.push(r);
+    else if((isW(r.id)?validW:isP(r.id)?validP:valid)(r.data)&&r.data.id===r.id)puts.push(r);
   }
   if(!puts.length&&!dels.length)return 0;
-  for(const r of puts){(isW(r.id)?wish:col).set(r.id,{...r.data,upd:r.upd});deadM.delete(r.id)}
-  for(const r of dels){(isW(r.id)?wish:col).delete(r.id);deadM.set(r.id,{id:r.id,upd:r.upd})}
+  for(const r of puts){mapOf(r.id).set(r.id,{...r.data,upd:r.upd});deadM.delete(r.id)}
+  for(const r of dels){mapOf(r.id).delete(r.id);deadM.set(r.id,{id:r.id,upd:r.upd})}
   await write((s,t)=>{
     const dead=t.objectStore("dead"),out=t.objectStore("outbox");
     for(const r of puts){s.put(entOf(r.id));dead.delete(r.id);out.delete(r.id)}
@@ -2213,7 +2415,7 @@ async function syncNow(){
 async function onSession(){
   const last=ls(LAST_KEY);
   /* ne jamais mélanger en silence des cartes ou souhaits locaux avec un autre compte, ni avec un compte ouvert par un lien non demandé ici */
-  const data=col.size||wish.size||deadM.size,link=ls(LINK_KEY)===ses.uid;
+  const data=col.size||wish.size||places.size||deadM.size,link=ls(LINK_KEY)===ses.uid;
   if(last!==ses.uid&&data&&(last||link)){
     $("#askTxt").textContent=(last?"Cet appareil contient une collection qui vient d'un autre compte.":"Ce lien ouvre un compte qui n'a pas été demandé depuis cet appareil.")+` Tu es connecté avec ${ses.mail||"un autre compte"}. Que veux-tu faire de la collection de cet appareil ?`;
     askPending=true;renderAcct();return}
@@ -2320,7 +2522,7 @@ async function initSync(){
 }
 
 (async()=>{
-  try{db=await openDb();await new Promise((ok,ko)=>{const t=db.transaction(["cards","dead"]),a=t.objectStore("cards").getAll(),d=t.objectStore("dead").getAll();t.oncomplete=()=>{a.result.forEach(e=>(e.w?wish:col).set(e.id,e));d.result.forEach(x=>deadM.set(x.id,x));ok()};t.onerror=()=>ko(t.error)})}
+  try{db=await openDb();await new Promise((ok,ko)=>{const t=db.transaction(["cards","dead"]),a=t.objectStore("cards").getAll(),d=t.objectStore("dead").getAll();t.oncomplete=()=>{a.result.forEach(e=>mapOf(e.id).set(e.id,e));d.result.forEach(x=>deadM.set(x.id,x));ok()};t.onerror=()=>ko(t.error)})}
   catch(_){db=null;alert("Ce navigateur ne permet pas d'enregistrer la collection. Essaie Chrome ou Firefox, hors navigation privée.")}
   refresh();initSync();
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
