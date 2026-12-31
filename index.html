@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1f2433">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-L2egNNqeTsltZfyjgRs6MmbY3x2CxU0ahqV1UM6JMc0='; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.scryfall.io https://*.scryfall.com; font-src 'self'; connect-src 'self' https://api.scryfall.com https://evddslqrmixebuurmlni.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Yu3m33Kvn6ROyIkne3NsjUbarG0T3GnuqS+DP4wuAX4='; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.scryfall.io https://*.scryfall.com; font-src 'self'; connect-src 'self' https://api.scryfall.com https://evddslqrmixebuurmlni.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Mon Grimoire – collection de cartes</title>
 <link rel="manifest" href="manifest.json">
@@ -166,6 +166,9 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 .tile img{width:100%;aspect-ratio:5/7;border-radius:6px;background:var(--bd);display:block}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 12px);max-width:600px;margin:auto;background:#222736;color:#fff;border-radius:10px;padding:12px;display:flex;gap:10px;justify-content:space-between;align-items:center;z-index:7}
 #toast button{background:#fff;color:#222;flex:none}
+#toast span{flex:1;min-width:0}
+#toast .x{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-4px -6px -4px -4px;padding:0;border:0;background:transparent;color:#fff}
+#toast .x:hover{background:rgba(255,255,255,.14)}
 #zoom{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:9}
 #zoom img{max-width:92%;max-height:92%;border-radius:14px;transition:transform .15s}
 #zflip{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:11px 18px;border-radius:24px;background:#fff;color:#222;border:0;font-weight:700;font-size:1rem;box-shadow:0 2px 10px #0008}
@@ -562,7 +565,7 @@ input[type=file]{max-width:100%}
   <button type="button" data-tab="col" aria-label="Collection" title="Collection"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v13H7.5A2.5 2.5 0 0 1 5 17.5z"/><path d="M5 17.5A2.5 2.5 0 0 1 7.5 15H19"/><path d="M9 8.5h6"/></svg></button>
   <button type="button" data-tab="save" aria-label="Sauvegarde et synchronisation" title="Sauvegarde et synchronisation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 10a4.2 4.2 0 0 1-.5 8.5z"/><path d="M12 16v-5.5M9.6 12.9 12 10.5l2.4 2.4"/></svg></button>
 </nav>
-<div id="toast" hidden role="status"><span></span><button hidden></button></div>
+<div id="toast" hidden role="status"><span></span><button type="button" hidden></button><button type="button" class="x" id="toastX" aria-label="Fermer le message" title="Fermer"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
 <div id="dlg" hidden>
   <form id="dForm" role="dialog" aria-modal="true" aria-labelledby="dTitle">
     <div class="dtop"><div id="dImg"></div><div><h2 id="dTitle"></h2><div class="mu" id="dInfo"></div><div id="dPrice" aria-live="polite"></div></div></div>
@@ -810,6 +813,7 @@ function toast(text,label,action,ms=6000){
   b.onclick=()=>{t.hidden=true;action&&action()};
   t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,ms);
 }
+$("#toastX").onclick=()=>{clearTimeout(toastTimer);$("#toast").hidden=true};
 /* Ctrl+Z (ou Cmd+Z) = bouton « Annuler » du message affiché, hors champ de saisie */
 document.addEventListener("keydown",ev=>{
   const t=$("#toast"),b=t.querySelector("button"),a=document.activeElement;
@@ -1252,7 +1256,7 @@ $("#selDel").onclick=async ev=>{
   clearTimeout(delArm);delArm=null;
   const snap=ids.map(id=>({...col.get(id)}));
   await commitLocal([],ids);SEL.clear();selSum();refresh();
-  toast(`${snap.length} ligne(s) supprimée(s)`,"Annuler",async()=>{await commitLocal(snap,[]);refresh()},20000);
+  toast(`${snap.length} ligne(s) supprimée(s)`,"Annuler",async()=>{await commitLocal(snap,[]);refresh()},15000);
 };
 /* Modifier l'état / le foil de toute la sélection */
 function closeSel(){$("#sdlg").hidden=true}
@@ -1370,7 +1374,7 @@ $("#sForm").onsubmit=async ev=>{
   const what=!moved?"":pl==="-"?`${moved} exemplaire(s) en « Non rangé »`:from?`${moved} exemplaire(s) déplacé(s) ${from==="*"?"":`de « ${places.get(from).name} » `}vers « ${places.get(pl).name} »`:`${moved} exemplaire(s) rangé(s) dans « ${places.get(pl).name} »`;
   const txt=[what,done||(!moved&&(cond||foilV))?`${done} ligne(s) modifiée(s)`:"",skipped?`${skipped} ignorée(s) (foil impossible pour cette carte)`:"",pl&&!moved?`aucun exemplaire à ${from||pl==="-"?"déplacer":"ranger"}`:""].filter(Boolean).join(" · ").replace(/^a/,"A");
   if(!done&&!moved){toast(txt);return}
-  toast(txt,"Annuler",()=>backCol(snap).then(refresh),20000);
+  toast(txt,"Annuler",()=>backCol(snap).then(refresh),15000);
 };
 /* Réglages retenus d'une fois sur l'autre : extension, langue et état de la saisie rapide ; langue et état de l'ajout par extension */
 const QK="grimoire.quick";
@@ -1906,7 +1910,7 @@ $("#wSelDel").onclick=ev=>{
   const b=ev.currentTarget,l=wselList();if(!l.length)return;
   if(!b.classList.contains("arm")){b.classList.add("arm");b.textContent=`Retirer ${l.length} ? Retouche`;setTimeout(()=>{b.classList.remove("arm");b.textContent="Retirer"},4000);return}
   const old=l.map(x=>({...x}));WSEL.clear();
-  commitLocal([],old.map(x=>x.id)).then(()=>{refresh();toast(`${old.length} souhait(s) retiré(s)`,"Annuler",()=>commitLocal(old,[]).then(refresh),20000)});
+  commitLocal([],old.map(x=>x.id)).then(()=>{refresh();toast(`${old.length} souhait(s) retiré(s)`,"Annuler",()=>commitLocal(old,[]).then(refresh),15000)});
 };
 $("#wSelOk").onclick=async()=>{
   const l=wselList();if(!l.length)return;
@@ -2050,7 +2054,7 @@ async function acquireWish(e){
 }
 $("#wClear").onclick=()=>{
   const all=[...wish.values()].map(x=>({...x}));if(!all.length)return;
-  commitLocal([],all.map(x=>x.id)).then(()=>{refresh();toast(`${all.length} souhait(s) retiré(s)`,"Annuler",()=>commitLocal(all,[]).then(refresh),20000)});
+  commitLocal([],all.map(x=>x.id)).then(()=>{refresh();toast(`${all.length} souhait(s) retiré(s)`,"Annuler",()=>commitLocal(all,[]).then(refresh),15000)});
 };
 $("#bSort").onchange=e=>{B.sort=e.target.value;renderB()};
 $("#bDir").onclick=()=>{B.dir*=-1;renderB()};
@@ -2293,7 +2297,7 @@ function renderPlaces(){
       if(n&&!d.classList.contains("arm")){d.classList.add("arm");d.textContent="Confirmer la suppression";setTimeout(()=>{d.classList.remove("arm");d.textContent="Supprimer"},4000);return}
       const old=places.get(p.id);if(!old)return;
       await commitLocal([],[p.id]);refresh();
-      toast(`« ${old.name} » supprimé${n?` · ${txt(n)} en « Non rangé »`:""}`,"Annuler",()=>commitLocal([{...old}],[]).then(refresh),20000);
+      toast(`« ${old.name} » supprimé${n?` · ${txt(n)} en « Non rangé »`:""}`,"Annuler",()=>commitLocal([{...old}],[]).then(refresh),15000);
     }});
     return el("div",{className:"pcard"},head(p.name,val.get(p.id)||0,p.id),el("div",{className:"mu",textContent:txt(n)}),
       el("div",{className:"row p3"},see("Voir les cartes",p.id,n),el("button",{type:"button",className:"g",textContent:"Modifier",onclick:()=>{pRen=p.id;$("#pList").replaceChildren();renderPlaces()}}),d));
@@ -2393,7 +2397,7 @@ $("#impJson").onchange=async ev=>{
       const newP=d.places||[],snapP=newP.map(x=>[x.id,places.has(x.id)?{...places.get(x.id)}:null]);
       await commitLocal([...newP,...d.cards,...(newW||[])],[...col.keys()].filter(id=>!keep.has(id)).concat(newW?[...wish.keys()].filter(id=>!keepW.has(id)):[]));b.hidden=true;info.hidden=true;ev.target.value="";refresh();
       toast(`Sauvegarde restaurée : ${d.cards.length} référence(s)${newW?` et ${newW.length} souhait(s)`:""}`,"Annuler",async()=>{
-        await commitLocal([...snapP.map(x=>x[1]).filter(Boolean),...old,...(newW?oldW:[])],[...col.keys()].filter(id=>!oldIds.has(id)).concat(newW?[...wish.keys()].filter(id=>!oldWIds.has(id)):[],snapP.filter(x=>!x[1]).map(x=>x[0])));refresh();toast("Restauration annulée : ta collection d'avant est revenue")},20000)};
+        await commitLocal([...snapP.map(x=>x[1]).filter(Boolean),...old,...(newW?oldW:[])],[...col.keys()].filter(id=>!oldIds.has(id)).concat(newW?[...wish.keys()].filter(id=>!oldWIds.has(id)):[],snapP.filter(x=>!x[1]).map(x=>x[0])));refresh();toast("Restauration annulée : ta collection d'avant est revenue")},15000)};
   }catch(_){toast("Ce fichier n'est pas une sauvegarde valide.")}
 };
 function parseCsv(text){
@@ -2426,7 +2430,7 @@ $("#impCsv").onchange=async ev=>{
     catch(err){fails.push(`${r[iS]} #${r[iN]} : ${err.message}`)}
   }
   msg.textContent=`${ok} ligne(s) importée(s), ${fails.length} échec(s).\n${fails.join("\n")}`;ev.target.disabled=false;ev.target.value="";
-  if(added.length)toast(`${ok} ligne(s) importée(s)`,"Annuler",()=>{for(const a of added)remove(a.id,a.qty);msg.textContent="Import annulé."},20000);
+  if(added.length)toast(`${ok} ligne(s) importée(s)`,"Annuler",()=>{for(const a of added)remove(a.id,a.qty);msg.textContent="Import annulé."},15000);
 };
 $("#prices").onclick=refreshPrices;$("#pHead").onclick=refreshPrices;
 
