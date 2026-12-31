@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1f2433">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UBom6CNp6joXuliyFEv4A/uYmecN7qyQQPtH6s5XikA='; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.scryfall.io https://*.scryfall.com; font-src 'self'; connect-src 'self' https://api.scryfall.com https://evddslqrmixebuurmlni.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-L2egNNqeTsltZfyjgRs6MmbY3x2CxU0ahqV1UM6JMc0='; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.scryfall.io https://*.scryfall.com; font-src 'self'; connect-src 'self' https://api.scryfall.com https://evddslqrmixebuurmlni.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Mon Grimoire – collection de cartes</title>
 <link rel="manifest" href="manifest.json">
@@ -242,6 +242,8 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 #dPrice small{display:block;color:var(--mu);font-size:.76rem;line-height:1.3;margin-top:2px}
 #dWish{width:100%}
 #dWish.on{border-color:var(--ac);color:var(--ac)}
+#sForm label.ck{flex-direction:row;align-items:center;gap:12px;min-height:44px;margin-bottom:8px;color:var(--tx);font-size:.95rem;cursor:pointer}
+#sForm .ck input{width:22px;height:22px;flex:none;margin:0 0 0 2px;accent-color:var(--ac)}
 #sPrev{border:1px solid var(--bd);border-radius:8px;padding:8px 10px;margin-bottom:8px}
 #dForm select,#dForm input,#eForm select,#eForm input,#sForm select,#sForm input{background:var(--bg)}
 #lOut,#xOut{width:100%;font:.85rem/1.4 ui-monospace,monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px 11px;margin:6px 0;resize:vertical}
@@ -653,6 +655,7 @@ input[type=file]{max-width:100%}
       <label class="g" id="sHowL">Exemplaires à ranger<select id="sHow"><option value="all">Tous les non rangés</option><option value="1">1 seul de chaque carte</option><option value="n">Un nombre précis…</option></select></label>
     </div>
     <div class="row" id="sNumR" hidden><label class="g">Nombre par carte<input type="number" id="sNum" min="1" max="999" value="2" inputmode="numeric"></label></div>
+    <label class="ck" id="sFpL" hidden><input type="checkbox" id="sFp"><span><b>Foil en priorité</b><br><span class="mu">La version normale et la foil comptent pour une seule carte.</span></span></label>
     <div id="sPrev" class="mu" aria-live="polite" hidden></div>
     <div id="sMsg" class="mu" aria-live="polite"></div>
     <div class="row acts"><button type="button" id="sCancel">Annuler</button><button class="p" id="sOk">Appliquer</button></div>
@@ -1287,7 +1290,29 @@ function shiftLoc(e,from,to,lim){
   if(to!=="-"&&k)m.set(to,(m.get(to)||0)+k);
   return {k,pairs:[...m]};
 }
+/* répartition de la limite : par ligne, ou (« Foil en priorité ») par carte, toutes versions de la sélection réunies, la foil et le meilleur état d'abord */
+const CRANK=["MT","NM","EX","GD","LP","PL","PO"],printOf=id=>id.split("|")[0];
+function lotGroups(byCard){
+  const g=new Map();
+  for(const e of lotCards()){const k=byCard?printOf(e.id):e.id;if(g.has(k))g.get(k).push(e);else g.set(k,[e])}
+  if(byCard)for(const l of g.values())if(l.length>1)l.sort((a,b)=>(b.foil?1:0)-(a.foil?1:0)||CRANK.indexOf(a.cond)-CRANK.indexOf(b.cond));
+  return [...g.values()];
+}
+function lotTake(list,from,to,lim){
+  const r=[];let left=lim;
+  for(const e of list){const k=left>0?shiftLoc(e,from,to,left).k:0;if(k>0){r.push([e,k]);left-=k}}
+  return r;
+}
+/* la case n'est proposée que si elle change quelque chose : une limite par carte, et une carte présente en normale et en foil */
+function foilFirst(){
+  if(!$("#sPlace").value||$("#sHow").value==="all")return false;
+  const seen=new Map();
+  for(const e of lotCards()){const k=printOf(e.id),f=!!e.foil;if(seen.has(k)&&seen.get(k)!==f)return true;seen.set(k,f)}
+  return false;
+}
+const byCardOn=()=>$("#sFp").checked&&foilFirst();
 function paintLot(){
+  $("#sFpL").hidden=!foilFirst();
   const pl=$("#sPlace").value,box=$("#sPrev");
   $("#sNameR").hidden=pl!=="+";$("#sMoveR").hidden=box.hidden=!pl;$("#sNumR").hidden=!pl||$("#sHow").value!=="n";
   if(!pl)return;
@@ -1295,27 +1320,28 @@ function paintLot(){
   const from=$("#sFrom").value,rm=pl==="-",name=id=>`« ${places.get(id).name} »`,of=from&&from!=="*"?`de ${name(from)} `:"";
   $("#sHowL").firstChild.textContent=rm?"Exemplaires à retirer":from?"Exemplaires à déplacer":"Exemplaires à ranger";
   $("#sHow").options[0].text=!from?"Tous les non rangés":from==="*"?"Tous":"Tous ceux de cet emplacement";
-  const lim=lotLimit();let n=0,c=0,full=0,none=0,there=0;
-  for(const e of lotCards()){
-    const k=shiftLoc(e,from,pl,lim).k;
-    if(k){n+=k;c++;if(locOf(e).some(x=>x[0]===pl))there++}
-    if(!from){if(!freeOf(e))full++}else if(from!=="*"&&!locOf(e).some(x=>x[0]===from))none++;
+  const lim=lotLimit(),byCard=byCardOn();let n=0,c=0,full=0,none=0,there=0,foils=0;
+  for(const l of lotGroups(byCard)){
+    const t=lotTake(l,from,pl,lim);
+    if(t.length){c++;for(const [e,k] of t){n+=k;if(e.foil)foils+=k}if(l.some(e=>locOf(e).some(x=>x[0]===pl)))there++}
+    if(!from){if(!l.some(e=>freeOf(e)))full++}else if(from!=="*"&&!l.some(e=>locOf(e).some(x=>x[0]===from)))none++;
   }
-  if(rm){box.textContent=`${n} exemplaire(s) ${of}repasseront en « Non rangé ».`;return}
+  const ff=byCard&&n?`, dont ${foils} foil`:"";
+  if(rm){box.textContent=`${n} exemplaire(s) ${of}repasseront en « Non rangé »${ff}.`;return}
   const more=there?` ${there} carte(s) ont déjà un exemplaire ou plus à cet endroit : les nouveaux s'y ajoutent.`:"";
   box.textContent=from
-    ?(n?`${n} exemplaire(s) seront déplacés ${of}vers ${pl==="+"?"le nouvel emplacement":name(pl)}, de ${c} carte(s).`:"Rien à déplacer.")+(none?` ${none} carte(s) sans exemplaire dans ${name(from)} ne bougeront pas.`:"")+more
-    :(n?`${n} exemplaire(s) seront rangés, de ${c} carte(s).`:"Rien à ranger.")+(full?` ${full} carte(s) déjà entièrement rangée(s) ne bougeront pas.`:"")+(!n&&full&&!$("#sFromL").hidden?" Pour les déplacer, change « Prendre depuis ».":"")+more;
+    ?(n?`${n} exemplaire(s) seront déplacés ${of}vers ${pl==="+"?"le nouvel emplacement":name(pl)}, de ${c} carte(s)${ff}.`:"Rien à déplacer.")+(none?` ${none} carte(s) sans exemplaire dans ${name(from)} ne bougeront pas.`:"")+more
+    :(n?`${n} exemplaire(s) seront rangés, de ${c} carte(s)${ff}.`:"Rien à ranger.")+(full?` ${full} carte(s) déjà entièrement rangée(s) ne bougeront pas.`:"")+(!n&&full&&!$("#sFromL").hidden?" Pour les déplacer, change « Prendre depuis ».":"")+more;
 }
 $("#sFrom").addEventListener("input",()=>{sWant=$("#sFrom").value;paintLot()});
-for(const id of ["sPlace","sHow","sNum"])$("#"+id).addEventListener("input",()=>{paintLot();if(id==="sPlace"&&$("#sPlace").value==="+")$("#sName").focus()});
+for(const id of ["sPlace","sHow","sNum","sFp"])$("#"+id).addEventListener("input",()=>{paintLot();if(id==="sPlace"&&$("#sPlace").value==="+")$("#sName").focus()});
 $("#sCancel").onclick=closeSel;
 $("#sdlg").addEventListener("click",ev=>{if(ev.target.id==="sdlg")closeSel()});
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&!$("#sdlg").hidden)closeSel()});
 $("#sForm").onsubmit=async ev=>{
   ev.preventDefault();
   const cond=$("#sCond").value,foilV=$("#sFoil").value;
-  let pl=$("#sPlace").value;const lim=lotLimit(),from=pl?$("#sFrom").value:"";
+  let pl=$("#sPlace").value;const lim=lotLimit(),from=pl?$("#sFrom").value:"",byCard=byCardOn();
   if(!cond&&!foilV&&!pl){$("#sMsg").textContent="Choisis un emplacement, un état ou un foil à appliquer.";return}
   if(pl&&!lim){$("#sMsg").textContent="Indique un nombre d'exemplaires, 1 ou plus.";return}
   if(pl==="+"){const er=nameErr(cleanName($("#sName").value));if(er){$("#sMsg").textContent=er;return}}
@@ -1323,7 +1349,7 @@ $("#sForm").onsubmit=async ev=>{
   const snap=new Map(),keepSnap=m=>{for(const [k,v] of m)if(!snap.has(k))snap.set(k,v)},plan=new Map();let skipped=0,done=0,moved=0;
   try{
     if(pl==="+")pl=(await makePlace(cleanName($("#sName").value),pickVal($("#sCol")))).id;
-    if(pl)for(const id of SEL){const e=col.get(id),k=e?shiftLoc(e,from,pl,lim).k:0;if(k>0)plan.set(id,k)}
+    if(pl)for(const l of lotGroups(byCard))for(const [e,k] of lotTake(l,from,pl,lim))plan.set(e.id,k);
     for(const id of [...SEL]){
       const e=col.get(id);if(!e)continue;
       const nc=cond||e.cond,nf=foilV===""?e.foil:foilV==="1",fin=finOf(e);
